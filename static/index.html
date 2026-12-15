@@ -3357,45 +3357,40 @@
       setTimeout(() => document.getElementById('catalog-search-input').focus(), 60);
     }
 
-    async function searchCatalog() {
-  const input = document.getElementById('catalog-search-input'); // mantenha o id do seu input atual
-  const q = (input?.value || '').trim();
-  if (!q) return;
+async function searchCatalog() {
+      const q = document.getElementById('catalog-search-input').value.trim();
+      if (q.length < 2) return;
+      const box = document.getElementById('catalog-results');
+      box.innerHTML = `<div style="grid-column: 1/-1; color: var(--text-secondary);">Buscando no catálogo...</div>`;
 
-  const container = document.getElementById('catalog-results'); // mantenha o id do seu container atual
-  container.innerHTML = `<div style="color: var(--text-muted); padding: 12px;">Buscando "${esc(q)}"...</div>`;
+      const res = await fetch(`/api/catalogo/buscar?q=${encodeURIComponent(q)}`);
+      if (!res.ok) return;
+      const data = await res.json();
+      const itens = data.resultados || [];
 
-  const res = await fetch(`/api/jogos/buscar?q=${encodeURIComponent(q)}`);
-  const data = await res.json();
-  const lista = data.resultados || data || [];
+      STATE.catalogResults = itens;
 
-  // Guarda os objetos completos em memoria para evitar quebrar aspas no HTML
-  STATE.catalogResults = lista;
+      if (!itens.length) {
+        box.innerHTML = `<div style="grid-column: 1/-1; color: var(--text-secondary);">Nenhum jogo encontrado.</div>`;
+        return;
+      }
 
-  if (!lista.length) {
-    container.innerHTML = `<div style="color: var(--text-muted); padding: 12px;">Nenhum jogo encontrado.</div>`;
-    return;
-  }
+      box.innerHTML = itens.map((it, idx) => `
+        <button type="button" class="catalog-item" onclick="selecionarJogoCatalogo(${idx})">
+          <img src="${esc(it.capa_url || '')}" alt="" onerror="this.style.visibility='hidden'" />
+          <div class="catalog-item-info">
+            <div class="catalog-item-name">${esc(it.titulo)}</div>
+            <div class="catalog-item-meta">${esc(it.plataformas || '')}</div>
+          </div>
+        </button>
+      `).join('');
+    }
 
-  container.innerHTML = lista.map((jogo, idx) => `
-    <div class="catalog-result-item" onclick="selecionarJogoCatalogo(${idx})">
-      <img src="${esc(jogo.capa_url || '')}" alt="" onerror="this.style.visibility='hidden'" />
-      <div>
-        <strong>${esc(jogo.titulo)}</strong>
-        <span>${esc(jogo.ano || '')} ${jogo.plataforma ? '• ' + esc(jogo.plataforma) : ''}</span>
-      </div>
-    </div>
-  `).join('');
-}
-
-function selecionarJogoCatalogo(idx) {
-  const jogo = (STATE.catalogResults || [])[idx];
-  if (!jogo) return;
-
-  // Chame aqui a funcao que voce ja usa para preencher/salvar o jogo selecionado
-  // Exemplo:
-  addGameFromCatalog(jogo);
-}
+    function selecionarJogoCatalogo(idx) {
+      const item = (STATE.catalogResults || [])[idx];
+      if (!item) return;
+      selectCatalogItem(item);
+    }
 
     function selectCatalogItem(item) {
       STATE.selectedCatalogItem = item;
