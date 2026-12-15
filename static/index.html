@@ -1,0 +1,2009 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GameLink — Sua Estante & Curadoria Cultural</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+  <style>
+    :root {
+      --bg-app: #14161B;
+      --bg-nav: rgba(16, 18, 23, 0.92);
+      --bg-card: #1B1E26;
+      --bg-elevated: #232732;
+      --bg-input: #111318;
+      --border: rgba(255, 255, 255, 0.08);
+      --border-hover: rgba(255, 255, 255, 0.18);
+      --text: #EAEEF3;
+      --muted: #8B96A5;
+      --accent: #EA377A;
+      --accent-hover: #F54D8C;
+      --accent-bg: rgba(234, 55, 122, 0.14);
+      --accent-border: rgba(234, 55, 122, 0.42);
+      --violet: #8B5CF6;
+      --green-text: #4ADE80;
+      --green-bg: rgba(34, 197, 94, 0.14);
+      --green-border: rgba(34, 197, 94, 0.38);
+      --amber-text: #FBBF24;
+      --amber-bg: rgba(245, 158, 11, 0.14);
+      --amber-border: rgba(245, 158, 11, 0.42);
+      --sky-text: #38BDF8;
+      --sky-bg: rgba(56, 189, 248, 0.14);
+      --sky-border: rgba(56, 189, 248, 0.38);
+      --danger: #FCA5A5;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: "Inter", sans-serif; }
+    html, body { background: var(--bg-app); color: var(--text); min-height: 100%; width: 100%; }
+
+    ::-webkit-scrollbar { width: 7px; height: 7px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb { background: #2D3240; border-radius: 99px; }
+    ::-webkit-scrollbar-thumb:hover { background: #3E4558; }
+
+    /* LOGIN */
+    .login-screen {
+      position: fixed; inset: 0; z-index: 200;
+      background: radial-gradient(circle at top right, rgba(234, 55, 122, 0.14), transparent 45%),
+                  radial-gradient(circle at bottom left, rgba(139, 92, 246, 0.12), transparent 45%),
+                  var(--bg-app);
+      display: flex; align-items: center; justify-content: center; padding: 24px;
+    }
+    .login-screen.hidden { display: none; }
+    .login-card { width: 100%; max-width: 400px; background: var(--bg-card); border: 1px solid var(--border); border-radius: 16px; padding: 28px; box-shadow: 0 24px 60px rgba(0,0,0,0.5); }
+    .auth-tabs { display: flex; gap: 6px; margin-bottom: 18px; background: var(--bg-input); padding: 4px; border-radius: 9px; }
+    .auth-tab { flex: 1; padding: 8px; border: none; border-radius: 7px; background: transparent; color: var(--muted); font-size: 13px; font-weight: 600; cursor: pointer; transition: 0.15s; }
+    .auth-tab.active { background: var(--bg-elevated); color: var(--text); }
+    .auth-msg { padding: 9px 12px; border-radius: 8px; font-size: 13px; margin-bottom: 12px; display: none; background: rgba(239,68,68,0.15); border: 1px solid rgba(239,68,68,0.35); color: var(--danger); }
+
+    .brand-icon {
+      width: 32px; height: 32px; border-radius: 8px;
+      background: linear-gradient(135deg, #EA377A, #9333EA);
+      color: #fff; display: grid; place-items: center; font-weight: 800; font-size: 15px; flex-shrink: 0;
+    }
+    .field-label { display: block; font-size: 11.5px; font-weight: 700; color: var(--muted); margin-bottom: 5px; letter-spacing: 0.03em; }
+    .input-dark {
+      width: 100%; background: var(--bg-input); border: 1px solid var(--border); color: var(--text);
+      padding: 10px 12px; border-radius: 9px; font-size: 13.5px; outline: none; margin-bottom: 13px; transition: border-color 0.15s;
+    }
+    .input-dark:focus { border-color: var(--accent); }
+
+    /* TOP NAVBAR */
+    .app-wrapper { display: flex; flex-direction: column; min-height: 100vh; width: 100%; }
+    .app-wrapper.hidden { display: none; }
+    .topbar {
+      position: sticky; top: 0; z-index: 90; min-height: 60px;
+      background: var(--bg-nav); backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center; padding: 8px 24px;
+    }
+    .topbar-inner {
+      width: 100%; max-width: 1280px;
+      display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+    }
+    .topbar-left { display: flex; align-items: center; gap: 22px; flex-wrap: wrap; }
+    .brand { display: flex; align-items: center; gap: 10px; cursor: pointer; }
+    .nav-list { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; }
+    .nav-item {
+      display: inline-flex; align-items: center; gap: 7px; padding: 7px 13px; border-radius: 8px;
+      background: transparent; border: 1px solid transparent; color: var(--muted);
+      font-size: 13.5px; font-weight: 600; cursor: pointer; transition: 0.15s; white-space: nowrap;
+    }
+    .nav-item:hover { background: var(--bg-elevated); color: var(--text); }
+    .nav-item.active { background: var(--accent-bg); border-color: var(--accent-border); color: var(--text); }
+    .nav-count { font-size: 11px; font-weight: 700; padding: 1px 6px; border-radius: 99px; background: var(--bg-elevated); color: var(--muted); }
+    .nav-item.active .nav-count { background: var(--accent); color: #fff; }
+    .topbar-right { display: flex; align-items: center; gap: 12px; }
+    .user-pill { display: inline-flex; align-items: center; gap: 8px; background: var(--bg-card); border: 1px solid var(--border); padding: 5px 11px; border-radius: 99px; font-size: 12.5px; font-weight: 600; }
+
+    .main-container { width: 100%; max-width: 1280px; margin: 0 auto; padding: 24px 24px 52px; flex: 1; }
+    .view { display: none; animation: fadeIn 0.16s ease-out; }
+    .view.active { display: block; }
+    .view.chat-view.active { display: flex; flex-direction: column; height: calc(100vh - 108px); min-height: 520px; }
+
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+
+    .header-row { display: flex; justify-content: space-between; align-items: flex-end; margin-bottom: 18px; gap: 16px; flex-wrap: wrap; }
+    .eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.08em; color: var(--accent); text-transform: uppercase; margin-bottom: 4px; }
+    .page-title { font-size: 26px; font-weight: 800; letter-spacing: -0.02em; }
+    .page-sub { font-size: 13.5px; color: var(--muted); margin-top: 4px; }
+
+    .btn-primary {
+      background: var(--accent); color: #fff; border: none; padding: 9px 16px; border-radius: 8px;
+      font-weight: 700; font-size: 13px; cursor: pointer; white-space: nowrap; transition: 0.15s;
+      display: inline-flex; align-items: center; gap: 6px;
+    }
+    .btn-primary:hover { background: var(--accent-hover); transform: translateY(-1px); }
+    .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+    .btn-mini {
+      background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text);
+      padding: 7px 12px; border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: 0.15s; white-space: nowrap;
+      display: inline-flex; align-items: center; gap: 5px; text-decoration: none;
+    }
+    .btn-mini:hover { border-color: var(--accent); color: var(--accent); }
+    .btn-mini.active-fav { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .btn-mini.danger-hover:hover { border-color: rgba(239,68,68,0.6); color: var(--danger); }
+
+    /* STATS BAR */
+    .stats-strip {
+      display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px;
+      margin-bottom: 20px;
+    }
+    .stat-box {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 14px; display: flex; flex-direction: column; gap: 2px;
+    }
+    .stat-num { font-size: 20px; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .stat-lbl { font-size: 11.5px; color: var(--muted); font-weight: 600; }
+
+    /* TOOLBAR & FILTROS */
+    .toolbar-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 20px; flex-wrap: wrap; }
+    .filter-pills { display: flex; gap: 7px; flex-wrap: wrap; }
+    .pill {
+      background: var(--bg-card); border: 1px solid var(--border); color: var(--muted);
+      padding: 7px 13px; border-radius: 8px; font-size: 12.5px; font-weight: 600; cursor: pointer; transition: 0.15s;
+    }
+    .pill:hover { border-color: var(--border-hover); color: var(--text); }
+    .pill.active { background: var(--accent-bg); border-color: var(--accent-border); color: var(--text); }
+    .toolbar-controls { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .compact-input {
+      background: var(--bg-card); border: 1px solid var(--border); color: var(--text);
+      padding: 7px 11px; border-radius: 8px; font-size: 12.5px; outline: none;
+    }
+    .compact-input:focus { border-color: var(--accent); }
+
+    /* ESTANTE */
+    .rawg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(248px, 1fr)); gap: 18px; }
+    .rawg-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 11px;
+      overflow: hidden; display: flex; flex-direction: column; cursor: pointer; transition: 0.18s;
+      position: relative;
+    }
+    .rawg-card:hover { transform: translateY(-3px); border-color: var(--accent); box-shadow: 0 14px 30px rgba(0,0,0,0.38); }
+    .rawg-media { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #101217; overflow: hidden; }
+    .rawg-media img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.25s; }
+    .rawg-media::after {
+      content: ""; position: absolute; inset: 0;
+      background: linear-gradient(to top, rgba(20, 22, 27, 0.85) 0%, transparent 55%);
+      pointer-events: none;
+    }
+    .rawg-card:hover .rawg-media img { transform: scale(1.04); }
+    .metacritic-badge {
+      position: absolute; top: 8px; right: 8px; z-index: 2; font-size: 11px; font-weight: 800; padding: 2px 7px;
+      border-radius: 5px; background: rgba(16,18,23,0.9); border: 1px solid var(--green-border); color: var(--green-text);
+    }
+    .rawg-status-badge {
+      position: absolute; bottom: 8px; left: 8px; z-index: 2; font-size: 11px; font-weight: 700; padding: 3px 9px;
+      border-radius: 6px; background: rgba(16,18,23,0.9); border: 1px solid var(--green-border); color: var(--green-text);
+      backdrop-filter: blur(4px);
+    }
+    .rawg-status-badge.jogando { border-color: var(--amber-border); color: var(--amber-text); }
+    .rawg-status-badge.quero_jogar { border-color: var(--sky-border); color: var(--sky-text); }
+    .rawg-body { padding: 12px 14px; display: flex; flex-direction: column; flex: 1; gap: 5px; }
+    .rawg-title { font-size: 15px; font-weight: 700; line-height: 1.3; }
+    .stars-inline { color: var(--amber-text); font-size: 12px; letter-spacing: 1px; }
+    .rawg-footer { margin-top: auto; padding-top: 8px; border-top: 1px solid rgba(255,255,255,0.06); display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+
+    /* BUSCA MODAL CARDS */
+    .search-cards-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(215px, 1fr)); gap: 14px; margin-top: 6px; }
+    .search-card {
+      background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 10px;
+      overflow: hidden; cursor: pointer; display: flex; flex-direction: column; transition: 0.15s;
+    }
+    .search-card:hover { transform: translateY(-2px); border-color: var(--accent); }
+    .search-card-media { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #101217; }
+    .search-card-media img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .in-shelf-pill {
+      position: absolute; bottom: 7px; left: 7px; font-size: 10.5px; font-weight: 700; padding: 2px 7px;
+      border-radius: 5px; background: rgba(16,18,23,0.92); border: 1px solid var(--accent-border); color: var(--accent);
+    }
+    .search-card-body { padding: 10px 12px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+    .chip-row { display: flex; flex-wrap: wrap; gap: 7px; margin-bottom: 14px; }
+    .chip-btn {
+      background: var(--bg-elevated); border: 1px solid var(--border); color: var(--text);
+      padding: 6px 11px; border-radius: 99px; font-size: 12px; font-weight: 600; cursor: pointer; transition: 0.15s;
+    }
+    .chip-btn:hover { border-color: var(--accent); color: var(--accent); }
+
+    /* CHAT COM HISTÓRICO PERSISTENTE (ESTILO CHATGPT / GEMINI / CLAUDE) */
+    .chat-layout {
+      display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 16px;
+      flex: 1; min-height: 0;
+    }
+    .chat-history-sidebar {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 13px;
+      padding: 12px; display: flex; flex-direction: column; min-height: 0; overflow: hidden;
+    }
+    .conv-list { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 5px; margin-top: 10px; padding-right: 2px; }
+    .conv-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 6px;
+      padding: 9px 10px; border-radius: 8px; cursor: pointer;
+      background: transparent; border: 1px solid transparent; transition: 0.14s;
+    }
+    .conv-item:hover { background: var(--bg-elevated); }
+    .conv-item.active { background: var(--accent-bg); border-color: var(--accent-border); }
+    .conv-title { font-size: 13px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .conv-sub { font-size: 11px; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 2px; }
+    .conv-del {
+      opacity: 0; background: none; border: none; color: var(--muted); cursor: pointer;
+      font-size: 13px; padding: 2px 5px; border-radius: 5px; flex-shrink: 0;
+    }
+    .conv-item:hover .conv-del { opacity: 1; }
+    .conv-del:hover { color: var(--danger); background: rgba(239,68,68,0.12); }
+
+    .chat-box {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 13px;
+      padding: 16px; display: flex; flex-direction: column; overflow: hidden; flex: 1; min-height: 0;
+    }
+    .chat-topbar {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+      padding-bottom: 12px; margin-bottom: 12px; border-bottom: 1px solid var(--border);
+    }
+    .chat-stream { flex: 1; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; padding-right: 4px; }
+    .bubble-user { align-self: flex-end; background: var(--accent-bg); border: 1px solid var(--accent-border); padding: 10px 14px; border-radius: 13px 13px 3px 13px; font-size: 13.5px; max-width: 82%; line-height: 1.48; }
+    .bubble-bot { align-self: flex-start; background: var(--bg-elevated); border: 1px solid var(--border); padding: 13px 15px; border-radius: 13px 13px 13px 3px; font-size: 13.5px; line-height: 1.58; max-width: 94%; }
+    .bubble-bot p + p { margin-top: 8px; }
+    .bubble-bot ul, .bubble-bot ol { margin-left: 18px; margin-top: 6px; }
+
+    .typing-dots { display: inline-flex; align-items: center; gap: 5px; padding: 4px 2px; }
+    .typing-dots span { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); opacity: 0.4; animation: pulseDot 1.1s infinite ease-in-out; }
+    .typing-dots span:nth-child(2) { animation-delay: 0.18s; }
+    .typing-dots span:nth-child(3) { animation-delay: 0.36s; }
+    @keyframes pulseDot { 0%, 80%, 100% { opacity: 0.3; transform: scale(0.85); } 40% { opacity: 1; transform: scale(1.1); } }
+
+    /* CARDS HORIZONTAIS EMBUTIDOS NO BALÃO DO AGENTE */
+    .inline-recs-row {
+      display: flex; gap: 12px; overflow-x: auto; padding: 12px 2px 6px; margin-top: 8px;
+      scroll-snap-type: x proximity;
+    }
+    .inline-rec-card {
+      flex: 0 0 218px; scroll-snap-align: start;
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px;
+      overflow: hidden; cursor: pointer; display: flex; flex-direction: column; transition: 0.15s;
+    }
+    .inline-rec-card:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: 0 10px 22px rgba(0,0,0,0.35); }
+    .inline-rec-img {
+      position: relative; height: 128px; background: #101217; overflow: hidden;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .inline-rec-img .blur-bg {
+      position: absolute; inset: -12px; width: calc(100% + 24px); height: calc(100% + 24px);
+      object-fit: cover; filter: blur(14px) brightness(0.4); pointer-events: none;
+    }
+    .inline-rec-img .fg-img {
+      position: relative; z-index: 1; max-width: 90%; max-height: 90%; object-fit: contain;
+      border-radius: 5px; box-shadow: 0 6px 16px rgba(0,0,0,0.55);
+    }
+    .inline-rec-img .fg-img.wide { width: 100%; height: 100%; max-width: 100%; max-height: 100%; object-fit: cover; border-radius: 0; }
+
+    .chat-input-wrap { margin-top: 12px; background: var(--bg-input); border: 1px solid var(--border); border-radius: 10px; padding: 10px 12px; }
+    .chat-input-wrap:focus-within { border-color: var(--accent); }
+    .chat-textarea { width: 100%; background: transparent; border: none; color: var(--text); font-size: 13.5px; resize: none; outline: none; min-height: 22px; max-height: 110px; }
+
+    /* SEÇÕES AGRUPADAS EM RECOMENDADOS */
+    .rec-section { margin-bottom: 30px; }
+    .rec-section-head {
+      display: flex; align-items: center; justify-content: space-between; gap: 12px;
+      margin-bottom: 14px; padding-bottom: 10px; border-bottom: 1px solid var(--border);
+    }
+    .rec-section-game { display: flex; align-items: center; gap: 10px; }
+    .rec-section-thumb { width: 46px; height: 26px; border-radius: 5px; object-fit: cover; border: 1px solid var(--border); }
+
+    /* CARDS DE RECOMENDADOS & FAVORITOS */
+    .disc-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(242px, 1fr)); gap: 18px; }
+    .disc-card {
+      background: var(--bg-card); border: 1px solid var(--border); border-radius: 12px;
+      overflow: hidden; display: flex; flex-direction: column; cursor: pointer; transition: 0.18s;
+      position: relative;
+    }
+    .disc-card:hover { transform: translateY(-3px); border-color: var(--accent); box-shadow: 0 14px 30px rgba(0,0,0,0.38); }
+    .disc-media-box {
+      position: relative; width: 100%; height: 196px; overflow: hidden;
+      background: #101217; border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: center;
+    }
+    .disc-media-blur {
+      position: absolute; inset: -16px; width: calc(100% + 32px); height: calc(100% + 32px);
+      object-fit: cover; filter: blur(18px) brightness(0.42) saturate(1.2); transform: scale(1.1);
+      pointer-events: none;
+    }
+    .disc-media-fg {
+      position: relative; z-index: 1; max-width: 90%; max-height: 88%;
+      object-fit: contain; border-radius: 6px; box-shadow: 0 8px 24px rgba(0,0,0,0.6);
+    }
+    .disc-media-fg.wide { width: 100%; height: 100%; max-width: 100%; max-height: 100%; object-fit: cover; border-radius: 0; }
+    .disc-badge {
+      position: absolute; top: 8px; left: 8px; z-index: 2;
+      background: rgba(16,18,23,0.92); border: 1px solid var(--border-hover); color: var(--text);
+      padding: 3px 8px; border-radius: 6px; font-size: 10px; font-weight: 700; text-transform: uppercase; backdrop-filter: blur(4px);
+    }
+    .disc-actions-top { position: absolute; top: 8px; right: 8px; z-index: 2; display: flex; gap: 5px; }
+    .card-icon-btn {
+      width: 30px; height: 30px; border-radius: 7px;
+      background: rgba(16,18,23,0.88); border: 1px solid var(--border); color: var(--text);
+      display: grid; place-items: center; cursor: pointer; font-size: 14px; transition: 0.15s; backdrop-filter: blur(4px);
+    }
+    .card-icon-btn:hover { border-color: var(--accent); }
+    .card-icon-btn.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .card-icon-btn.dismiss { opacity: 0; font-size: 12px; color: var(--muted); }
+    .disc-card:hover .card-icon-btn.dismiss { opacity: 1; }
+    .card-icon-btn.dismiss:hover { border-color: rgba(239,68,68,0.6); color: var(--danger); }
+
+    .disc-body { padding: 13px 14px; display: flex; flex-direction: column; flex: 1; gap: 6px; }
+    .disc-title { font-size: 15px; font-weight: 700; line-height: 1.3; }
+    .disc-meta { font-size: 11.5px; color: var(--muted); }
+    .disc-why {
+      font-size: 12.5px; color: #CDD4DF; line-height: 1.45; margin-top: auto;
+      background: var(--bg-elevated); padding: 9px 11px; border-radius: 8px;
+      display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+    }
+
+    /* MODAIS & HERO BACKDROP */
+    .modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.84); backdrop-filter: blur(5px); display: none; align-items: center; justify-content: center; z-index: 150; padding: 18px; }
+    .modal-overlay.open { display: flex; }
+    .detail-modal { width: 100%; max-width: 840px; max-height: 90vh; overflow-y: auto; background: var(--bg-card); border: 1px solid var(--border); border-radius: 15px; padding: 0; box-shadow: 0 28px 70px rgba(0,0,0,0.65); position: relative; }
+    .detail-modal.padded { padding: 22px 26px; }
+    .detail-modal.wide-split { max-width: 1160px; height: 88vh; display: flex; flex-direction: column; overflow: hidden; padding: 18px 22px; }
+    .game-split-grid { display: grid; grid-template-columns: 1.05fr 0.95fr; gap: 20px; flex: 1; min-height: 0; margin-top: 10px; }
+    .game-info-col { overflow-y: auto; padding-right: 6px; }
+    .game-chat-col { display: flex; flex-direction: column; min-height: 0; }
+
+    .hero-header { position: relative; overflow: hidden; border-radius: 15px 15px 0 0; }
+    .hero-header.rounded { border-radius: 12px; margin-bottom: 14px; border: 1px solid var(--border); }
+    .hero-banner { position: relative; height: 170px; width: 100%; overflow: hidden; background: #101217; }
+    .hero-banner img { width: 100%; height: 100%; object-fit: cover; filter: brightness(0.45) blur(3px); transform: scale(1.06); }
+    .hero-banner.blur-heavy img { filter: brightness(0.38) blur(18px) saturate(1.2); transform: scale(1.15); }
+    .hero-banner::after {
+      content: ""; position: absolute; inset: 0;
+      background: linear-gradient(to top, var(--bg-card) 0%, rgba(27,30,38,0.35) 60%, rgba(16,18,23,0.6) 100%);
+    }
+    .hero-topbar {
+      position: absolute; top: 14px; left: 18px; right: 18px; z-index: 3;
+      display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    }
+    .hero-content {
+      position: relative; z-index: 2; display: flex; gap: 20px; align-items: flex-end;
+      padding: 0 24px 18px; margin-top: -92px;
+    }
+    .hero-poster {
+      flex-shrink: 0; border-radius: 10px; overflow: hidden;
+      border: 2px solid rgba(255,255,255,0.14); box-shadow: 0 14px 32px rgba(0,0,0,0.65);
+      background: #101217;
+    }
+    .hero-poster.portrait { width: 132px; height: 192px; }
+    .hero-poster.square { width: 148px; height: 148px; }
+    .hero-poster.landscape { width: 210px; height: 122px; }
+    .hero-poster img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .hero-info { flex: 1; min-width: 0; padding-bottom: 2px; }
+    .modal-body-pad { padding: 6px 24px 24px; }
+
+    /* GALERIA EM COLAGEM DE ATÉ 3 IMAGENS */
+    .collage-grid {
+      display: grid; gap: 8px; margin-top: 8px;
+      grid-template-columns: 1.35fr 1fr;
+      grid-template-rows: 112px 112px;
+    }
+    .collage-grid.cols-2 { grid-template-columns: 1fr 1fr; grid-template-rows: 170px; }
+    .collage-grid.cols-1 { grid-template-columns: 1fr; grid-template-rows: 210px; }
+    .collage-item {
+      position: relative; border-radius: 8px; overflow: hidden; border: 1px solid var(--border);
+      background: #101217; cursor: zoom-in;
+    }
+    .collage-item.main-span { grid-row: 1 / span 2; }
+    .collage-item img { width: 100%; height: 100%; object-fit: cover; display: block; transition: transform 0.2s; }
+    .collage-item:hover img { transform: scale(1.03); }
+    .collage-tag {
+      position: absolute; bottom: 6px; left: 6px; font-size: 10px; font-weight: 700;
+      padding: 2px 7px; border-radius: 5px; background: rgba(16,18,23,0.88); color: var(--text);
+      border: 1px solid var(--border);
+    }
+
+    .why-box { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 10px; padding: 13px 15px; margin-top: 12px; }
+    .why-box.callout { border-left: 3px solid var(--accent); background: linear-gradient(90deg, rgba(234,55,122,0.08), var(--bg-elevated) 55%); }
+    .why-box.verif-oficial { border-left: 3px solid var(--green-text); background: linear-gradient(90deg, rgba(34,197,94,0.08), var(--bg-elevated) 60%); }
+    .why-box.verif-tematica { border-left: 3px solid var(--sky-text); background: linear-gradient(90deg, rgba(56,189,248,0.08), var(--bg-elevated) 60%); }
+    .why-label { font-size: 10.5px; font-weight: 700; color: var(--accent); text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 6px; }
+    .paralelos-list { margin-left: 18px; display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; color: #E2E8F0; line-height: 1.55; }
+
+    .shots-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; margin-top: 8px; }
+    .shots-grid img { width: 100%; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 7px; cursor: zoom-in; border: 1px solid var(--border); transition: 0.15s; }
+    .shots-grid img:hover { border-color: var(--accent); }
+
+    .meta-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+    .meta-tag { font-size: 11.5px; font-weight: 600; padding: 4px 9px; border-radius: 6px; background: var(--bg-elevated); border: 1px solid var(--border); color: #D4DCE6; }
+    .meta-tag.score { color: var(--green-text); border-color: var(--green-border); background: var(--green-bg); }
+
+    .star-picker { display: inline-flex; align-items: center; gap: 3px; margin-top: 4px; }
+    .star-btn { background: none; border: none; font-size: 20px; line-height: 1; cursor: pointer; color: #3A4052; transition: 0.12s; padding: 1px; }
+    .star-btn.filled, .star-btn:hover { color: var(--amber-text); transform: scale(1.1); }
+
+    #modal-lightbox { z-index: 250; }
+    #modal-lightbox img { max-width: 92vw; max-height: 88vh; border-radius: 12px; border: 1px solid var(--border); box-shadow: 0 20px 60px rgba(0,0,0,0.8); }
+
+    @media (max-width: 920px) {
+      .topbar { padding: 10px 14px; }
+      .main-container { padding: 16px 14px 40px; }
+      .chat-layout { grid-template-columns: 1fr; grid-template-rows: 170px minmax(0, 1fr); }
+      .game-split-grid { grid-template-columns: 1fr; overflow-y: auto; }
+      .detail-modal.wide-split { height: 92vh; }
+      .game-info-col { overflow-y: visible; }
+      .game-chat-col { min-height: 380px; }
+      .hero-content { flex-direction: column; align-items: flex-start; margin-top: -70px; }
+      .collage-grid { grid-template-columns: 1fr; grid-template-rows: auto; }
+      .collage-item.main-span { grid-row: auto; height: 190px; }
+      .collage-item { height: 140px; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- LOGIN / CADASTRO -->
+  <section id="view-login" class="login-screen">
+    <div class="login-card">
+      <div style="display:flex; align-items:center; gap:11px; margin-bottom:18px;">
+        <div class="brand-icon">G</div>
+        <div>
+          <div style="font-weight:800; font-size:16px;">GAMELINK</div>
+          <div style="font-size:12px; color:var(--muted);">Sua estante & curadoria cultural</div>
+        </div>
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" id="tab-login" onclick="setModoAuth('login')">Entrar</button>
+        <button type="button" class="auth-tab" id="tab-cadastro" onclick="setModoAuth('cadastro')">Criar conta</button>
+      </div>
+
+      <div id="auth-msg" class="auth-msg"></div>
+
+      <form onsubmit="enviarAuth(event)">
+        <div id="campo-nome" style="display:none;">
+          <label class="field-label">Seu nome</label>
+          <input type="text" id="auth-nome" class="input-dark" placeholder="Ex.: Alessandro" />
+        </div>
+        <label class="field-label">E-mail</label>
+        <input type="email" id="auth-email" class="input-dark" placeholder="seu@email.com" required />
+        <label class="field-label">Senha</label>
+        <input type="password" id="auth-senha" class="input-dark" placeholder="Mínimo 4 caracteres" required />
+        <button type="submit" id="btn-auth" class="btn-primary" style="width:100%; justify-content:center; padding:11px;">Entrar →</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- APP PRINCIPAL -->
+  <div id="app-wrapper" class="app-wrapper hidden">
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="topbar-left">
+          <div class="brand" onclick="irPara('estante')">
+            <div class="brand-icon">G</div>
+            <span style="font-weight:800; font-size:16px; letter-spacing:-0.02em;">GameLink</span>
+          </div>
+
+          <nav class="nav-list">
+            <button class="nav-item active" id="nav-estante" onclick="irPara('estante')">
+              <span>Minha Estante</span>
+              <span class="nav-count" id="nav-cnt-jogos">0</span>
+            </button>
+            <button class="nav-item" id="nav-chat" onclick="irPara('chat')">
+              <span>Chat Curador</span>
+            </button>
+            <button class="nav-item" id="nav-recomendados" onclick="irPara('recomendados')">
+              <span>Recomendados</span>
+              <span class="nav-count" id="nav-cnt-rec">0</span>
+            </button>
+            <button class="nav-item" id="nav-favoritos" onclick="irPara('favoritos')">
+              <span>♥ Favoritos</span>
+              <span class="nav-count" id="nav-cnt-fav">0</span>
+            </button>
+          </nav>
+        </div>
+
+        <div class="topbar-right">
+          <button class="btn-primary" onclick="abrirBuscaJogo()">+ Adicionar jogo</button>
+          <div class="user-pill">
+            <span id="user-label">👤 Jogador</span>
+            <button style="background:none; border:none; color:var(--muted); font-size:11.5px; cursor:pointer;" onclick="sair()">Sair</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="main-container">
+
+      <!-- 1. MINHA ESTANTE -->
+      <section id="view-estante" class="view active">
+        <div class="header-row">
+          <div>
+            <div class="eyebrow">MINHA ESTANTE</div>
+            <h1 class="page-title">Sua biblioteca de jogos</h1>
+            <p class="page-sub">Clique em qualquer jogo para ver ficha completa, avaliar e conversar com o curador já com o contexto dele.</p>
+          </div>
+        </div>
+
+        <div class="stats-strip">
+          <div class="stat-box"><span class="stat-num" id="st-total">0</span><span class="stat-lbl">Jogos na estante</span></div>
+          <div class="stat-box"><span class="stat-num" style="color:var(--amber-text);" id="st-jogando">0</span><span class="stat-lbl">Jogando agora</span></div>
+          <div class="stat-box"><span class="stat-num" style="color:var(--green-text);" id="st-finalizado">0</span><span class="stat-lbl">Já joguei</span></div>
+          <div class="stat-box"><span class="stat-num" style="color:var(--sky-text);" id="st-quero">0</span><span class="stat-lbl">Pretendo jogar</span></div>
+          <div class="stat-box"><span class="stat-num" style="color:var(--accent);" id="st-media">—</span><span class="stat-lbl">Média das notas</span></div>
+        </div>
+
+        <div class="toolbar-row">
+          <div class="filter-pills">
+            <button class="pill active" onclick="filtrarEstante('todos', this)">Todos (<span id="cnt-todos">0</span>)</button>
+            <button class="pill" onclick="filtrarEstante('jogando', this)">▶ Jogando (<span id="cnt-jogando">0</span>)</button>
+            <button class="pill" onclick="filtrarEstante('finalizado', this)">✓ Já joguei (<span id="cnt-finalizado">0</span>)</button>
+            <button class="pill" onclick="filtrarEstante('quero_jogar', this)">◷ Pretendo jogar (<span id="cnt-quero">0</span>)</button>
+          </div>
+          <div class="toolbar-controls">
+            <input type="text" id="estante-busca-local" class="compact-input" placeholder="Filtrar estante..." oninput="renderEstante()" />
+            <select id="estante-ordenacao" class="compact-input" onchange="renderEstante()">
+              <option value="recentes">Mais recentes</option>
+              <option value="nota">Maior nota</option>
+              <option value="nome">Nome A–Z</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="rawg-grid" id="grid-jogos"></div>
+      </section>
+
+      <!-- 2. CHAT CURADOR (COM HISTÓRICO PERSISTENTE + STREAMING SSE) -->
+      <section id="view-chat" class="view chat-view">
+        <div class="header-row" style="margin-bottom:12px;">
+          <div>
+            <div class="eyebrow">CHAT CURADOR</div>
+            <h1 class="page-title">Converse sobre jogos e descubra conexões culturais</h1>
+          </div>
+        </div>
+
+        <div class="chat-layout">
+          <aside class="chat-history-sidebar">
+            <button class="btn-primary" style="width:100%; justify-content:center;" onclick="novaConversaGeral()">+ Nova conversa</button>
+            <div style="font-size:11px; font-weight:700; color:var(--muted); text-transform:uppercase; letter-spacing:0.06em; margin-top:14px;">Conversas salvas</div>
+            <div class="conv-list" id="lista-conversas"></div>
+          </aside>
+
+          <div class="chat-box">
+            <div class="chat-topbar">
+              <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+                <span style="font-size:11.5px; font-weight:700; color:var(--muted);">CONTEXTO:</span>
+                <select id="chat-contexto-jogo" class="compact-input" style="min-width:210px;" onchange="aoTrocarContextoChat()">
+                  <option value="">Toda a minha estante</option>
+                </select>
+              </div>
+              <div class="chip-row" style="margin:0;">
+                <button class="chip-btn" onclick="enviarSugestaoChat('Me recomende filmes, livros e músicas conectados ao meu gosto', true)">✦ Recomendar conexões</button>
+                <button class="chip-btn" onclick="enviarSugestaoChat('Me recomende outros jogos com clima ou narrativa parecida', true)">🎮 Jogos parecidos</button>
+              </div>
+            </div>
+
+            <div class="chat-stream" id="chat-stream-geral"></div>
+
+            <div class="chat-input-wrap">
+              <textarea id="input-chat-geral" class="chat-textarea" rows="2" placeholder="Conte sobre um jogo que você jogou ou peça recomendações culturais..." onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); enviarChatGeral();}"></textarea>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+                <span style="font-size:11px; color:var(--muted);">Enter envia · Shift+Enter quebra linha</span>
+                <button id="btn-chat-geral" class="btn-primary" style="padding:7px 15px;" onclick="enviarChatGeral()">Enviar →</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 3. RECOMENDADOS -->
+      <section id="view-recomendados" class="view">
+        <div class="header-row">
+          <div>
+            <div class="eyebrow">RECOMENDADOS</div>
+            <h1 class="page-title">Obras conectadas aos seus jogos</h1>
+            <p class="page-sub">Organizadas por jogo de origem. Clique no card para ver a colagem visual, paralelos e nota de verificação.</p>
+          </div>
+        </div>
+
+        <div class="toolbar-row">
+          <div class="filter-pills" id="filtros-rec">
+            <button class="pill active" onclick="filtrarRecomendados('todos', this)">Tudo (<span id="rec-cnt-todos">0</span>)</button>
+            <button class="pill" onclick="filtrarRecomendados('filmes', this)">🎬 Filmes (<span id="rec-cnt-filmes">0</span>)</button>
+            <button class="pill" onclick="filtrarRecomendados('livros', this)">📖 Livros (<span id="rec-cnt-livros">0</span>)</button>
+            <button class="pill" onclick="filtrarRecomendados('musica', this)">🎵 Música (<span id="rec-cnt-musica">0</span>)</button>
+            <button class="pill" onclick="filtrarRecomendados('historia', this)">🏛️ História (<span id="rec-cnt-historia">0</span>)</button>
+            <button class="pill" onclick="filtrarRecomendados('jogos', this)">🎮 Jogos (<span id="rec-cnt-jogos">0</span>)</button>
+          </div>
+
+          <div class="toolbar-controls">
+            <select id="filtro-rec-origem" class="compact-input" onchange="renderRecomendados()">
+              <option value="todos">Todos os jogos</option>
+            </select>
+            <select id="rec-modo-visao" class="compact-input" onchange="renderRecomendados()">
+              <option value="agrupado">Agrupado por jogo</option>
+              <option value="grade">Grade única</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="container-recomendados"></div>
+      </section>
+
+      <!-- 4. FAVORITOS -->
+      <section id="view-favoritos" class="view">
+        <div class="header-row">
+          <div>
+            <div class="eyebrow">FAVORITOS</div>
+            <h1 class="page-title">Salvos para ver, assistir, ler ou ouvir depois</h1>
+            <p class="page-sub">Sua curadoria pessoal marcada com ♥.</p>
+          </div>
+        </div>
+
+        <div class="filter-pills" style="margin-bottom:20px;">
+          <button class="pill active" onclick="filtrarFavoritos('todos', this)">Tudo</button>
+          <button class="pill" onclick="filtrarFavoritos('filmes', this)">🎬 Para assistir</button>
+          <button class="pill" onclick="filtrarFavoritos('livros', this)">📖 Para ler</button>
+          <button class="pill" onclick="filtrarFavoritos('musica', this)">🎵 Para ouvir</button>
+          <button class="pill" onclick="filtrarFavoritos('historia', this)">🏛️ Para explorar</button>
+          <button class="pill" onclick="filtrarFavoritos('jogos', this)">🎮 Para jogar</button>
+        </div>
+
+        <div class="disc-grid" id="grid-favoritos"></div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- MODAL ADICIONAR JOGO -->
+  <div id="modal-busca" class="modal-overlay" onclick="if(event.target.id==='modal-busca') fecharModal('modal-busca')">
+    <div class="detail-modal padded" style="max-width:880px;">
+      <div id="busca-passo-lista">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px;">
+          <div>
+            <div class="eyebrow" style="margin:0;">ADICIONAR JOGO</div>
+            <h2 style="font-size:20px; font-weight:800;">Pesquise e clique no card para ver sinopse e screenshots</h2>
+          </div>
+          <button class="btn-mini" onclick="fecharModal('modal-busca')">✕ Fechar</button>
+        </div>
+
+        <input type="text" id="input-busca-jogo" class="input-dark" placeholder="Digite o nome do jogo (ex.: Hades, Ghost of Tsushima, Catherine, Persona 5)..." oninput="buscarDebounce(this.value)" />
+
+        <div class="chip-row" id="chips-sugestao-busca">
+          <span style="font-size:12px; color:var(--muted); align-self:center;">Sugestões:</span>
+          <button class="chip-btn" onclick="pesquisarRapido('Hades')">Hades</button>
+          <button class="chip-btn" onclick="pesquisarRapido('Hollow Knight')">Hollow Knight</button>
+          <button class="chip-btn" onclick="pesquisarRapido('Ghost of Tsushima')">Ghost of Tsushima</button>
+          <button class="chip-btn" onclick="pesquisarRapido('Disco Elysium')">Disco Elysium</button>
+          <button class="chip-btn" onclick="pesquisarRapido('Catherine')">Catherine</button>
+        </div>
+
+        <div id="lista-busca-jogos" class="search-cards-grid"></div>
+      </div>
+
+      <div id="busca-passo-detalhe" style="display:none; margin:-22px -26px;">
+        <div class="hero-header">
+          <div class="hero-banner">
+            <img id="bd-banner" src="" alt="" onerror="this.style.display='none'" />
+            <div class="hero-topbar">
+              <button class="btn-mini" onclick="voltarParaResultadosBusca()">← Voltar aos resultados</button>
+              <button class="btn-mini" onclick="fecharModal('modal-busca')">✕ Fechar</button>
+            </div>
+          </div>
+          <div class="hero-content">
+            <div class="hero-poster landscape"><img id="bd-capa" src="" alt="" onerror="this.src=IMG_FALLBACK" /></div>
+            <div class="hero-info">
+              <h2 id="bd-titulo" style="font-size:24px; font-weight:800; line-height:1.15;"></h2>
+              <div id="bd-tags" class="meta-tags"></div>
+            </div>
+          </div>
+        </div>
+
+        <div class="modal-body-pad">
+          <div class="why-box">
+            <div class="why-label">SINOPSE</div>
+            <div id="bd-desc" style="font-size:13.5px; color:#D4DCE6; line-height:1.6;"></div>
+          </div>
+
+          <div id="bd-trailer-box" class="why-box" style="display:none;">
+            <div class="why-label">TRAILER</div>
+            <video id="bd-trailer" controls style="width:100%; border-radius:8px; margin-top:6px;"></video>
+          </div>
+
+          <div id="bd-shots-box" class="why-box" style="display:none;">
+            <div class="why-label">SCREENSHOTS</div>
+            <div id="bd-shots" class="shots-grid"></div>
+          </div>
+
+          <div class="why-box" style="margin-top:14px; border-color:var(--accent-border);">
+            <div style="display:grid; grid-template-columns: 185px 1fr; gap:10px; align-items:end;">
+              <div>
+                <div class="why-label">STATUS NA ESTANTE</div>
+                <select id="bd-status" class="input-dark" style="margin:0; padding:9px;">
+                  <option value="jogando">▶ Jogando</option>
+                  <option value="finalizado">✓ Já joguei</option>
+                  <option value="quero_jogar">◷ Pretendo jogar</option>
+                </select>
+              </div>
+              <div>
+                <div class="why-label">ANOTAÇÃO INICIAL (OPCIONAL)</div>
+                <input type="text" id="bd-anotacao" class="input-dark" style="margin:0; padding:9px;" placeholder="Ex.: Curti muito a trilha sonora e a ambientação..." />
+              </div>
+            </div>
+            <button id="bd-btn-adicionar" class="btn-primary" style="width:100%; justify-content:center; padding:12px; margin-top:12px;" onclick="confirmarAdicionarJogo()">+ Adicionar à minha estante</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL FICHA DO JOGO + CHAT CONTEXTUAL INTEGRADO -->
+  <div id="modal-jogo" class="modal-overlay" onclick="if(event.target.id==='modal-jogo') fecharModal('modal-jogo')">
+    <div class="detail-modal wide-split">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:12px;">
+        <div style="display:flex; align-items:center; gap:10px; min-width:0;">
+          <span class="eyebrow" style="margin:0;">FICHA DO JOGO</span>
+          <span id="mj-salvo-ind" style="font-size:11.5px; color:var(--green-text); opacity:0; transition:opacity 0.2s;">Salvo ✓</span>
+        </div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn-mini danger-hover" onclick="excluirJogoAtual()">Remover</button>
+          <button class="btn-mini" onclick="fecharModal('modal-jogo')">✕ Fechar</button>
+        </div>
+      </div>
+
+      <div class="game-split-grid">
+        <div class="game-info-col">
+          <div class="hero-header rounded">
+            <div class="hero-banner" style="height:145px;">
+              <img id="mj-banner" src="" alt="" onerror="this.style.display='none'" />
+            </div>
+            <div class="hero-content" style="margin-top:-76px; padding:0 16px 14px;">
+              <div class="hero-poster landscape" style="width:175px; height:102px;"><img id="mj-capa" src="" alt="" onerror="this.src=IMG_FALLBACK" /></div>
+              <div class="hero-info">
+                <h2 id="mj-titulo" style="font-size:21px; font-weight:800; line-height:1.2;"></h2>
+                <div id="mj-tags" class="meta-tags"></div>
+              </div>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:1fr 1fr 1fr; gap:8px;">
+            <div class="why-box" style="margin:0; padding:10px;">
+              <div class="why-label">STATUS</div>
+              <select id="mj-status" class="input-dark" style="margin:4px 0 0; padding:7px; font-size:12.5px;" onchange="salvarEdicaoJogo()">
+                <option value="jogando">▶ Jogando</option>
+                <option value="finalizado">✓ Já joguei</option>
+                <option value="quero_jogar">◷ Pretendo jogar</option>
+              </select>
+            </div>
+            <div class="why-box" style="margin:0; padding:10px;">
+              <div class="why-label">TEMPO JOGADO</div>
+              <input type="text" id="mj-tempo" class="input-dark" style="margin:4px 0 0; padding:7px; font-size:12.5px;" placeholder="Ex.: 25h" onblur="salvarEdicaoJogo()" />
+            </div>
+            <div class="why-box" style="margin:0; padding:10px;">
+              <div class="why-label">SUA AVALIAÇÃO (<span id="mj-nota-lbl">0</span>/10)</div>
+              <div class="star-picker" id="mj-stars"></div>
+            </div>
+          </div>
+
+          <div class="why-box">
+            <div class="why-label">O QUE MAIS CHAMOU SUA ATENÇÃO</div>
+            <input type="text" id="mj-anotacao" class="input-dark" style="margin:4px 0 0; padding:8px;" placeholder="Ex.: Trilha sonora, narrativa, época histórica..." onblur="salvarEdicaoJogo()" />
+          </div>
+
+          <div class="why-box">
+            <div class="why-label">SINOPSE</div>
+            <div id="mj-desc" style="font-size:13.5px; color:#D4DCE6; line-height:1.58;"></div>
+          </div>
+
+          <div id="mj-trailer-box" class="why-box" style="display:none;">
+            <div class="why-label">TRAILER</div>
+            <video id="mj-trailer" controls style="width:100%; border-radius:8px; margin-top:6px;"></video>
+          </div>
+
+          <div id="mj-shots-box" class="why-box" style="display:none;">
+            <div class="why-label">SCREENSHOTS</div>
+            <div id="mj-shots" class="shots-grid"></div>
+          </div>
+        </div>
+
+        <div class="game-chat-col">
+          <div class="chat-box">
+            <div class="chat-topbar" style="margin-bottom:10px; padding-bottom:10px;">
+              <div>
+                <div class="eyebrow" style="margin:0;">CHAT SOBRE ESTE JOGO</div>
+                <div id="mj-chat-sub" style="font-size:12px; color:var(--muted); margin-top:2px;">Contexto já carregado · Histórico salvo</div>
+              </div>
+              <button class="btn-mini" onclick="novaConversaJogo()">+ Nova</button>
+            </div>
+
+            <div class="chip-row" style="margin-bottom:10px;">
+              <button class="chip-btn" onclick="enviarChatJogoRapido('Me recomende filmes, livros, músicas e fatos históricos ligados a este jogo', true)">✦ Gerar recomendações</button>
+              <button class="chip-btn" onclick="enviarChatJogoRapido('Quais são as principais inspirações culturais e históricas deste jogo?', false)">🏛️ Inspirações</button>
+              <button class="chip-btn" onclick="enviarChatJogoRapido('Recomende outros jogos parecidos com este', true)">🎮 Jogos parecidos</button>
+            </div>
+
+            <div class="chat-stream" id="mj-chat-stream"></div>
+
+            <div class="chat-input-wrap">
+              <textarea id="mj-chat-input" class="chat-textarea" rows="2" placeholder="Converse sobre o jogo ou peça recomendações..." onkeydown="if(event.key==='Enter' && !event.shiftKey){event.preventDefault(); enviarChatJogo();}"></textarea>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:6px;">
+                <span style="font-size:11px; color:var(--muted);">Contexto enviado automaticamente</span>
+                <button id="mj-btn-chat" class="btn-primary" style="padding:6px 14px;" onclick="enviarChatJogo()">Enviar →</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL DETALHES DA RECOMENDAÇÃO (COLAGEM 3 IMAGENS + PARALELOS + VERIFICAÇÃO) -->
+  <div id="modal-obra" class="modal-overlay" onclick="if(event.target.id==='modal-obra') fecharModal('modal-obra')">
+    <div class="detail-modal">
+      <div class="hero-header">
+        <div class="hero-banner" id="mo-banner-wrap">
+          <img id="mo-banner" src="" alt="" onerror="this.style.display='none'" />
+          <div class="hero-topbar">
+            <span class="eyebrow" style="margin:0; background:rgba(16,18,23,0.78); padding:4px 10px; border-radius:6px; backdrop-filter:blur(4px);" id="mo-cat-eyebrow">CONEXÃO CULTURAL</span>
+            <div style="display:flex; gap:8px;">
+              <button id="mo-btn-fav" class="btn-mini" onclick="toggleFavoritoModalObra()">♥ Salvar para depois</button>
+              <button class="btn-mini danger-hover" onclick="removerObraModal()" title="Remover dos recomendados">🗑 Remover</button>
+              <button class="btn-mini" onclick="fecharModal('modal-obra')">✕ Fechar</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="hero-content">
+          <div class="hero-poster portrait" id="mo-poster-wrap"><img id="mo-img" src="" alt="" onerror="this.src=IMG_FALLBACK" /></div>
+          <div class="hero-info">
+            <h2 id="mo-titulo" style="font-size:25px; font-weight:800; line-height:1.18;"></h2>
+            <div id="mo-sub-linha" style="font-size:13.5px; color:var(--muted); margin-top:4px;"></div>
+            <div id="mo-tags" class="meta-tags"></div>
+            <div id="mo-extra-actions" style="margin-top:10px; display:flex; gap:8px; flex-wrap:wrap;"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="modal-body-pad">
+        <!-- GALERIA EM COLAGEM DE ATÉ 3 IMAGENS -->
+        <div id="mo-collage-box" class="why-box">
+          <div class="why-label">CONEXÃO VISUAL (OBRA × JOGO DE REFERÊNCIA)</div>
+          <div id="mo-collage" class="collage-grid"></div>
+        </div>
+
+        <!-- EXPLICAÇÃO ESTRUTURADA EM TÓPICOS -->
+        <div class="why-box callout">
+          <div class="why-label">PARALELOS CULTURAIS, ESTÉTICOS E NARRATIVOS</div>
+          <div id="mo-porque" style="font-size:13.5px; color:#F0F4F8; line-height:1.58; margin-bottom:8px;"></div>
+          <ul id="mo-paralelos" class="paralelos-list"></ul>
+        </div>
+
+        <!-- SINOPSE -->
+        <div class="why-box">
+          <div class="why-label">SINOPSE / SOBRE A OBRA</div>
+          <div id="mo-desc" style="font-size:13.5px; color:#CED6E0; line-height:1.62;"></div>
+        </div>
+
+        <div id="mo-audio-box" class="why-box" style="display:none;">
+          <div class="why-label">PRÉVIA MUSICAL</div>
+          <audio id="mo-audio" controls style="width:100%; margin-top:6px;"></audio>
+        </div>
+
+        <div id="mo-video-box" class="why-box" style="display:none;">
+          <div class="why-label">TRAILER</div>
+          <video id="mo-video" controls style="width:100%; border-radius:8px; margin-top:6px;"></video>
+        </div>
+
+        <!-- NOTA FINAL DE VERIFICAÇÃO -->
+        <div id="mo-verif-box" class="why-box verif-tematica">
+          <div class="why-label" id="mo-verif-label">VERIFICAÇÃO DA CONEXÃO</div>
+          <div id="mo-verif-text" style="font-size:13.5px; color:#E2E8F0; line-height:1.55;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- LIGHTBOX -->
+  <div id="modal-lightbox" class="modal-overlay" onclick="fecharModal('modal-lightbox')">
+    <img id="lightbox-img" src="" alt="Imagem ampliada" onerror="this.src=IMG_FALLBACK" />
+  </div>
+
+  <script>
+    let user = null;
+    let modoAuth = "login";
+    let estado = { jogos: [], feed: [], conversas: [] };
+
+    let filtroEstante = "todos";
+    let filtroRecCat = "todos";
+    let filtroFavCat = "todos";
+
+    let timerBusca = null;
+    let resultadosBusca = [];
+    let fichaBuscaAtual = null;
+    const cacheFichas = {};
+
+    let jogoModalAtual = null;
+    let obraModalAtual = null;
+
+    let conversaGeralAtualId = null;
+    let msgsGeralAtual = [];
+    let enviandoChatGeral = false;
+
+    let conversaJogoAtualId = null;
+    let msgsJogoAtual = [];
+    let enviandoChatJogo = false;
+
+    const IMG_FALLBACK = "data:image/svg+xml;utf8," + encodeURIComponent(
+      `<svg xmlns="http://www.w3.org/2000/svg" width="600" height="340" viewBox="0 0 600 340"><rect width="600" height="340" fill="#1B1E26"/><text x="50%" y="50%" dominant-baseline="middle" text-anchor="middle" fill="#6E7889" font-family="Inter, sans-serif" font-size="18" font-weight="600">GameLink</text></svg>`
+    );
+
+    function esc(str) {
+      return String(str ?? "").replace(/[&<>"']/g, s => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;"
+      }[s]));
+    }
+
+    function labelStatus(st) {
+      if (st === "finalizado") return "✓ Já joguei";
+      if (st === "jogando") return "▶ Jogando";
+      return "◷ Pretendo jogar";
+    }
+
+    function starsHTML(nota) {
+      if (!nota || nota <= 0) return "";
+      const cheias = Math.round(nota / 2);
+      return `<span class="stars-inline">${"★".repeat(cheias)}${"☆".repeat(5 - cheias)}</span> <span style="font-size:11.5px; color:var(--muted);">${nota}/10</span>`;
+    }
+
+    function abrirLightbox(src) {
+      if (!src) return;
+      document.getElementById("lightbox-img").src = src;
+      document.getElementById("modal-lightbox").classList.add("open");
+    }
+
+    function fecharModal(id) {
+      const el = document.getElementById(id);
+      el.classList.remove("open");
+      el.querySelectorAll("video, audio").forEach(m => { try { m.pause(); m.currentTime = 0; } catch (_) {} });
+    }
+
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "Escape") {
+        if (document.getElementById("modal-lightbox").classList.contains("open")) fecharModal("modal-lightbox");
+        else if (document.getElementById("modal-obra").classList.contains("open")) fecharModal("modal-obra");
+        else if (document.getElementById("modal-jogo").classList.contains("open")) fecharModal("modal-jogo");
+        else if (document.getElementById("modal-busca").classList.contains("open")) fecharModal("modal-busca");
+      }
+    });
+
+    /* ================= AUTH ================= */
+    function setModoAuth(modo) {
+      modoAuth = modo;
+      document.getElementById("tab-login").classList.toggle("active", modo === "login");
+      document.getElementById("tab-cadastro").classList.toggle("active", modo === "cadastro");
+      document.getElementById("campo-nome").style.display = modo === "cadastro" ? "block" : "none";
+      document.getElementById("btn-auth").textContent = modo === "cadastro" ? "Criar conta →" : "Entrar →";
+    }
+
+    async function enviarAuth(e) {
+      e.preventDefault();
+      const msg = document.getElementById("auth-msg");
+      msg.style.display = "none";
+      const url = modoAuth === "cadastro" ? "/api/auth/cadastro" : "/api/auth/login";
+      const resp = await fetch(url, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          nome: document.getElementById("auth-nome").value,
+          email: document.getElementById("auth-email").value,
+          senha: document.getElementById("auth-senha").value,
+        }),
+      });
+      const data = await resp.json();
+      if (!resp.ok) {
+        msg.textContent = data.detail || "Erro de autenticação.";
+        msg.style.display = "block";
+        return;
+      }
+      localStorage.setItem("gamelink_user_v2", JSON.stringify(data.user));
+      iniciarApp();
+    }
+
+    function iniciarApp() {
+      const salvo = JSON.parse(localStorage.getItem("gamelink_user_v2") || "null");
+      if (!salvo) return;
+      user = salvo;
+      document.getElementById("view-login").classList.add("hidden");
+      document.getElementById("app-wrapper").classList.remove("hidden");
+      document.getElementById("user-label").textContent = `👤 ${user.nome}`;
+      carregarEstado();
+    }
+
+    function sair() {
+      localStorage.removeItem("gamelink_user_v2");
+      location.reload();
+    }
+
+    function irPara(tela) {
+      document.querySelectorAll(".view").forEach(v => v.classList.remove("active"));
+      document.querySelectorAll(".nav-item").forEach(n => n.classList.remove("active"));
+      document.getElementById("view-" + tela).classList.add("active");
+      document.getElementById("nav-" + tela).classList.add("active");
+    }
+
+    async function carregarEstado() {
+      const resp = await fetch(`/api/estado?user_id=${user.id}`);
+      estado = await resp.json();
+      estado.jogos = estado.jogos || [];
+      estado.feed = estado.feed || [];
+      estado.conversas = estado.conversas || [];
+      atualizarTudo();
+      if (!conversaGeralAtualId && estado.conversas.length) {
+        selecionarConversaGeral(estado.conversas[0].id);
+      } else if (!conversaGeralAtualId) {
+        renderChatGeral();
+      }
+    }
+
+    function atualizarTudo() {
+      atualizarContadoresSidebar();
+      atualizarSeletoresJogos();
+      renderEstante();
+      renderListaConversas();
+      renderRecomendados();
+      renderFavoritos();
+    }
+
+    function atualizarContadoresSidebar() {
+      document.getElementById("nav-cnt-jogos").textContent = estado.jogos.length;
+      document.getElementById("nav-cnt-rec").textContent = estado.feed.length;
+      document.getElementById("nav-cnt-fav").textContent = estado.feed.filter(f => f.favorito).length;
+    }
+
+    function atualizarSeletoresJogos() {
+      const selChat = document.getElementById("chat-contexto-jogo");
+      const valChat = selChat.value;
+      selChat.innerHTML = `<option value="">Toda a minha estante</option>` +
+        estado.jogos.map(j => `<option value="${j.id}">${esc(j.titulo)}</option>`).join("");
+      if (estado.jogos.some(j => String(j.id) === valChat)) selChat.value = valChat;
+
+      const selOrigem = document.getElementById("filtro-rec-origem");
+      const valOrigem = selOrigem.value;
+      const origens = [...new Set(estado.feed.map(f => f.jogo_origem).filter(Boolean))];
+      selOrigem.innerHTML = `<option value="todos">Todos os jogos</option>` +
+        origens.map(o => `<option value="${esc(o)}">${esc(o)}</option>`).join("");
+      if (origens.includes(valOrigem)) selOrigem.value = valOrigem;
+    }
+
+    /* ================= BUSCA E ADIÇÃO DE JOGOS ================= */
+    function abrirBuscaJogo() {
+      document.getElementById("input-busca-jogo").value = "";
+      document.getElementById("lista-busca-jogos").innerHTML = "";
+      document.getElementById("chips-sugestao-busca").style.display = "flex";
+      voltarParaResultadosBusca();
+      document.getElementById("modal-busca").classList.add("open");
+      setTimeout(() => document.getElementById("input-busca-jogo").focus(), 80);
+    }
+
+    function voltarParaResultadosBusca() {
+      document.getElementById("busca-passo-detalhe").style.display = "none";
+      document.getElementById("busca-passo-lista").style.display = "block";
+      const v = document.getElementById("bd-trailer");
+      if (v) { try { v.pause(); v.currentTime = 0; } catch (_) {} }
+    }
+
+    function pesquisarRapido(termo) {
+      const inp = document.getElementById("input-busca-jogo");
+      inp.value = termo;
+      buscarDebounce(termo, true);
+    }
+
+    function buscarDebounce(q, imediato = false) {
+      clearTimeout(timerBusca);
+      const box = document.getElementById("lista-busca-jogos");
+      const chips = document.getElementById("chips-sugestao-busca");
+      if (q.trim().length < 2) {
+        box.innerHTML = "";
+        chips.style.display = "flex";
+        return;
+      }
+      chips.style.display = "none";
+      box.innerHTML = `<p style="font-size:13px; color:var(--muted); grid-column:1/-1;">Buscando jogos...</p>`;
+      timerBusca = setTimeout(async () => {
+        try {
+          const r = await fetch(`/api/catalogo/buscar?q=${encodeURIComponent(q)}`);
+          const data = await r.json();
+          resultadosBusca = data.resultados || [];
+          if (!resultadosBusca.length) {
+            box.innerHTML = `<p style="font-size:13.5px; color:var(--muted); grid-column:1/-1;">Nenhum jogo encontrado para "${esc(q)}".</p>`;
+            return;
+          }
+          const naEstanteSet = new Set(estado.jogos.map(j => j.titulo.toLowerCase()));
+          box.innerHTML = resultadosBusca.map((item, idx) => {
+            const jaTem = naEstanteSet.has(item.titulo.toLowerCase());
+            return `
+              <div class="search-card" onclick="abrirDetalheBusca(${idx})">
+                <div class="search-card-media">
+                  <img src="${esc(item.capa_url || IMG_FALLBACK)}" alt="${esc(item.titulo)}" onerror="this.src=IMG_FALLBACK" />
+                  ${item.metacritic ? `<span class="metacritic-badge">${esc(item.metacritic)}</span>` : ""}
+                  ${jaTem ? `<span class="in-shelf-pill">✓ Na estante</span>` : ""}
+                </div>
+                <div class="search-card-body">
+                  <div style="font-size:14px; font-weight:700; line-height:1.25;">${esc(item.titulo)}</div>
+                  <div style="font-size:11.5px; color:var(--muted); margin-top:auto;">
+                    ${esc(item.plataformas || "PC")}${item.lancamento ? " · " + esc(item.lancamento) : ""}
+                  </div>
+                </div>
+              </div>
+            `;
+          }).join("");
+        } catch (e) {
+          box.innerHTML = `<p style="font-size:13px; color:var(--danger); grid-column:1/-1;">Erro ao buscar catálogo. Tente novamente.</p>`;
+        }
+      }, imediato ? 10 : 230);
+    }
+
+    async function abrirDetalheBusca(idx) {
+      const base = resultadosBusca[idx];
+      if (!base) return;
+      fichaBuscaAtual = { ...base };
+
+      document.getElementById("busca-passo-lista").style.display = "none";
+      document.getElementById("busca-passo-detalhe").style.display = "block";
+
+      document.getElementById("bd-capa").src = base.capa_url || IMG_FALLBACK;
+      const bdBanner = document.getElementById("bd-banner");
+      bdBanner.style.display = "block";
+      bdBanner.src = base.capa_url || IMG_FALLBACK;
+      document.getElementById("bd-titulo").textContent = base.titulo;
+      document.getElementById("bd-tags").innerHTML = `<span class="meta-tag">${esc(base.plataformas || "PC")}</span>` +
+        (base.metacritic ? `<span class="meta-tag score">Metacritic ${esc(base.metacritic)}</span>` : "");
+      document.getElementById("bd-desc").textContent = "Carregando sinopse e screenshots...";
+      document.getElementById("bd-trailer-box").style.display = "none";
+      document.getElementById("bd-shots-box").style.display = "none";
+      document.getElementById("bd-anotacao").value = "";
+      document.getElementById("bd-status").value = "jogando";
+
+      const btn = document.getElementById("bd-btn-adicionar");
+      btn.disabled = false;
+      btn.textContent = "+ Adicionar à minha estante";
+
+      let det = cacheFichas[base.jogo_ref];
+      if (!det) {
+        try {
+          const r = await fetch(`/api/catalogo/ficha/${encodeURIComponent(base.jogo_ref)}`);
+          if (r.ok) {
+            det = await r.json();
+            cacheFichas[base.jogo_ref] = det;
+          }
+        } catch (_) {}
+      }
+
+      if (det && fichaBuscaAtual && fichaBuscaAtual.jogo_ref === base.jogo_ref) {
+        fichaBuscaAtual = { ...base, ...det };
+        const capa = det.capa_url || base.capa_url || IMG_FALLBACK;
+        document.getElementById("bd-capa").src = capa;
+        bdBanner.src = (det.screenshots && det.screenshots[0]) || capa;
+        document.getElementById("bd-titulo").textContent = det.titulo || base.titulo;
+
+        const tags = [];
+        if (det.desenvolvedora) tags.push(`<span class="meta-tag">🏢 ${esc(det.desenvolvedora)}</span>`);
+        if (det.lancamento) tags.push(`<span class="meta-tag">📅 ${esc(det.lancamento)}</span>`);
+        if (det.generos) tags.push(`<span class="meta-tag">🏷️ ${esc(det.generos)}</span>`);
+        if (det.plataformas) tags.push(`<span class="meta-tag">🎮 ${esc(det.plataformas)}</span>`);
+        if (det.metacritic) tags.push(`<span class="meta-tag score">Metacritic ${esc(det.metacritic)}</span>`);
+        document.getElementById("bd-tags").innerHTML = tags.join("");
+
+        document.getElementById("bd-desc").textContent = det.descricao || "Sinopse não disponível para este título.";
+
+        if (det.trailer_url) {
+          document.getElementById("bd-trailer-box").style.display = "block";
+          document.getElementById("bd-trailer").src = det.trailer_url;
+        }
+        if (det.screenshots && det.screenshots.length) {
+          document.getElementById("bd-shots-box").style.display = "block";
+          document.getElementById("bd-shots").innerHTML = det.screenshots
+            .map(s => `<img src="${esc(s)}" alt="Screenshot" onerror="this.src=IMG_FALLBACK" onclick="abrirLightbox(this.src)" />`)
+            .join("");
+        }
+      } else {
+        document.getElementById("bd-desc").textContent = "Sinopse não disponível para este título.";
+      }
+    }
+
+    async function confirmarAdicionarJogo() {
+      if (!fichaBuscaAtual) return;
+      const btn = document.getElementById("bd-btn-adicionar");
+      btn.disabled = true;
+      btn.textContent = "Adicionando...";
+
+      const status = document.getElementById("bd-status").value;
+      const anotacao = document.getElementById("bd-anotacao").value.trim();
+
+      const resp = await fetch("/api/backlog", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          user_id: user.id,
+          jogo_ref: fichaBuscaAtual.jogo_ref || "",
+          titulo: fichaBuscaAtual.titulo,
+          status,
+          capa_url: fichaBuscaAtual.capa_url || "",
+          plataformas: fichaBuscaAtual.plataformas || "PC",
+          generos: fichaBuscaAtual.generos || "",
+          lancamento: fichaBuscaAtual.lancamento || "",
+          metacritic: fichaBuscaAtual.metacritic || null,
+          desenvolvedora: fichaBuscaAtual.desenvolvedora || "",
+          descricao: fichaBuscaAtual.descricao || "",
+          trailer_url: fichaBuscaAtual.trailer_url || "",
+          screenshots: fichaBuscaAtual.screenshots || [],
+          anotacao,
+        }),
+      });
+      const data = await resp.json();
+      if (data.jogo) {
+        estado.jogos = [data.jogo, ...estado.jogos.filter(j => j.id !== data.jogo.id)];
+        atualizarTudo();
+      } else {
+        await carregarEstado();
+      }
+      fecharModal("modal-busca");
+    }
+
+    /* ================= MINHA ESTANTE ================= */
+    function filtrarEstante(st, btn) {
+      filtroEstante = st;
+      btn.parentElement.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      renderEstante();
+    }
+
+    function renderEstante() {
+      const jogando = estado.jogos.filter(j => j.status === "jogando").length;
+      const fin = estado.jogos.filter(j => j.status === "finalizado").length;
+      const quero = estado.jogos.filter(j => j.status === "quero_jogar").length;
+      const comNota = estado.jogos.filter(j => j.nota > 0);
+      const media = comNota.length
+        ? (comNota.reduce((acc, j) => acc + j.nota, 0) / comNota.length).toFixed(1)
+        : "—";
+
+      document.getElementById("st-total").textContent = estado.jogos.length;
+      document.getElementById("st-jogando").textContent = jogando;
+      document.getElementById("st-finalizado").textContent = fin;
+      document.getElementById("st-quero").textContent = quero;
+      document.getElementById("st-media").textContent = media === "—" ? "—" : `${media}/10`;
+
+      document.getElementById("cnt-todos").textContent = estado.jogos.length;
+      document.getElementById("cnt-jogando").textContent = jogando;
+      document.getElementById("cnt-finalizado").textContent = fin;
+      document.getElementById("cnt-quero").textContent = quero;
+
+      const termo = (document.getElementById("estante-busca-local").value || "").trim().toLowerCase();
+      const ord = document.getElementById("estante-ordenacao").value;
+
+      let lista = filtroEstante === "todos" ? [...estado.jogos] : estado.jogos.filter(j => j.status === filtroEstante);
+      if (termo) lista = lista.filter(j => j.titulo.toLowerCase().includes(termo));
+
+      if (ord === "nota") lista.sort((a, b) => (b.nota || 0) - (a.nota || 0));
+      else if (ord === "nome") lista.sort((a, b) => a.titulo.localeCompare(b.titulo));
+
+      document.getElementById("grid-jogos").innerHTML = lista.length ? lista.map(j => {
+        const label = labelStatus(j.status);
+        return `
+          <div class="rawg-card" onclick="abrirModalJogo(${j.id})">
+            <div class="rawg-media">
+              <img src="${esc(j.capa_url || IMG_FALLBACK)}" alt="${esc(j.titulo)}" onerror="this.src=IMG_FALLBACK" />
+              ${j.metacritic ? `<span class="metacritic-badge">${esc(j.metacritic)}</span>` : ""}
+              <span class="rawg-status-badge ${esc(j.status)}">${label}</span>
+            </div>
+            <div class="rawg-body">
+              <div style="font-size:11.5px; color:var(--muted);">${esc(j.plataforma || "PC")}${j.lancamento ? " · " + esc(j.lancamento) : ""}</div>
+              <div class="rawg-title">${esc(j.titulo)}</div>
+              ${j.generos ? `<div style="font-size:11.5px; color:var(--muted);">${esc(j.generos)}</div>` : ""}
+              <div class="rawg-footer">
+                <div>${starsHTML(j.nota) || `<span style="font-size:11.5px; color:var(--muted);">${esc(j.tempo_jogo || "Sem nota")}</span>`}</div>
+                <span style="font-size:12px; font-weight:600; color:var(--accent);">Ficha & Chat →</span>
+              </div>
+            </div>
+          </div>
+        `;
+      }).join("") : `<p style="color:var(--muted); font-size:14px; grid-column:1/-1;">Nenhum jogo encontrado aqui. Clique em <strong>+ Adicionar jogo</strong> para montar sua estante.</p>`;
+    }
+
+    /* ================= RENDER DE MENSAGENS & CARDS HORIZONTAIS ================= */
+    function hidratarRecs(recOrIds) {
+      if (!recOrIds || !recOrIds.length) return [];
+      return recOrIds.map(item => {
+        if (typeof item === "number") return estado.feed.find(f => f.id === item) || null;
+        return estado.feed.find(f => f.id === item.id) || item;
+      }).filter(Boolean);
+    }
+
+    function criarRowCardsHorizontais(recs) {
+      const hidratados = hidratarRecs(recs);
+      if (!hidratados.length) return null;
+      const row = document.createElement("div");
+      row.className = "inline-recs-row";
+      row.innerHTML = hidratados.map(atual => {
+        const img = atual.imagem_url || IMG_FALLBACK;
+        const isWide = atual.categoria === "jogos";
+        return `
+          <div class="inline-rec-card" onclick="abrirModalObra(${atual.id})">
+            <div class="inline-rec-img">
+              <img class="blur-bg" src="${esc(img)}" alt="" onerror="this.style.display='none'" />
+              <img class="fg-img ${isWide ? "wide" : ""}" src="${esc(img)}" alt="${esc(atual.titulo_obra)}" onerror="this.src=IMG_FALLBACK" />
+              <span class="disc-badge">${esc(atual.categoria)}</span>
+              <button class="card-icon-btn ${atual.favorito ? "active" : ""}" style="position:absolute; top:8px; right:8px; width:27px; height:27px; font-size:13px;" title="Favoritar" onclick="event.stopPropagation(); toggleFavorito(${atual.id}, this)">♥</button>
+            </div>
+            <div style="padding:10px 11px; display:flex; flex-direction:column; gap:3px; flex:1;">
+              <div style="font-size:13.5px; font-weight:700; line-height:1.25;">${esc(atual.titulo_obra)}</div>
+              <div style="font-size:11.5px; color:var(--muted);">${esc(atual.subtitulo_autor || "")}</div>
+              <div style="font-size:11px; color:var(--muted); margin-top:auto;">${esc(atual.ano || "")}</div>
+            </div>
+          </div>
+        `;
+      }).join("");
+      return row;
+    }
+
+    function renderMensagensNoStream(streamEl, mensagens, saudacaoInicial) {
+      if (!mensagens || !mensagens.length) {
+        streamEl.innerHTML = `<div class="bubble-bot">${saudacaoInicial}</div>`;
+        return;
+      }
+      streamEl.innerHTML = "";
+      for (const m of mensagens) {
+        if (m.role === "user") {
+          const d = document.createElement("div");
+          d.className = "bubble-user";
+          d.textContent = m.conteudo || m.content || "";
+          streamEl.appendChild(d);
+        } else {
+          const d = document.createElement("div");
+          d.className = "bubble-bot";
+          d.innerHTML = marked.parse(m.conteudo || m.content || "");
+          const row = criarRowCardsHorizontais(m.recs || m.rec_ids || []);
+          if (row) d.appendChild(row);
+          streamEl.appendChild(d);
+        }
+      }
+      streamEl.scrollTop = streamEl.scrollHeight;
+    }
+
+    /* ================= SSE STREAM READER ================= */
+    async function consumirChatSSE(bodyPayload, streamEl, onMeta, onDone) {
+      const botDiv = document.createElement("div");
+      botDiv.className = "bubble-bot";
+      botDiv.innerHTML = `<div class="typing-dots"><span></span><span></span><span></span></div>`;
+      streamEl.appendChild(botDiv);
+      streamEl.scrollTop = streamEl.scrollHeight;
+
+      let textoAcumulado = "";
+      let primeiroToken = true;
+
+      const resp = await fetch("/api/chat/stream", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(bodyPayload),
+      });
+      if (!resp.ok || !resp.body) {
+        throw new Error("Falha no stream");
+      }
+
+      const reader = resp.body.getReader();
+      const decoder = new TextDecoder("utf-8");
+      let sseBuffer = "";
+      let cardsRecebidos = [];
+
+      while (true) {
+        const { value, done } = await reader.read();
+        if (done) break;
+        sseBuffer += decoder.decode(value, { stream: true });
+
+        let sep;
+        while ((sep = sseBuffer.indexOf("\n\n")) !== -1) {
+          const bloco = sseBuffer.slice(0, sep);
+          sseBuffer = sseBuffer.slice(sep + 2);
+          if (!bloco.trim()) continue;
+
+          let evt = "message";
+          let dataStr = "";
+          for (const linha of bloco.split("\n")) {
+            if (linha.startsWith("event:")) evt = linha.slice(6).trim();
+            else if (linha.startsWith("data:")) dataStr += linha.slice(5).trim();
+          }
+          if (!dataStr) continue;
+          const parsed = JSON.parse(dataStr);
+
+          if (evt === "meta" && parsed.conversa && onMeta) {
+            onMeta(parsed.conversa);
+          } else if (evt === "token") {
+            if (primeiroToken) {
+              primeiroToken = false;
+              botDiv.innerHTML = "";
+            }
+            textoAcumulado += parsed.text || "";
+            botDiv.innerHTML = marked.parse(textoAcumulado);
+            streamEl.scrollTop = streamEl.scrollHeight;
+          } else if (evt === "cards" && parsed.cards) {
+            cardsRecebidos = parsed.cards;
+            for (const c of cardsRecebidos) {
+              if (!estado.feed.some(f => f.id === c.id)) {
+                estado.feed.unshift(c);
+              }
+            }
+            atualizarTudo();
+            const row = criarRowCardsHorizontais(cardsRecebidos);
+            if (row) botDiv.appendChild(row);
+            streamEl.scrollTop = streamEl.scrollHeight;
+          } else if (evt === "done") {
+            if (parsed.resposta && !textoAcumulado) {
+              botDiv.innerHTML = marked.parse(parsed.resposta);
+            }
+            if (onDone) onDone(parsed.conversa, parsed.resposta || textoAcumulado, cardsRecebidos);
+          }
+        }
+      }
+    }
+
+    function upsertConversaNaLista(conv) {
+      if (!conv) return;
+      estado.conversas = [conv, ...estado.conversas.filter(c => c.id !== conv.id)];
+      renderListaConversas();
+    }
+
+    /* ================= FICHA DO JOGO + CHAT CONTEXTUAL ================= */
+    function renderEstrelasModal(notaAtual) {
+      const box = document.getElementById("mj-stars");
+      const estrelas = Math.round((notaAtual || 0) / 2);
+      document.getElementById("mj-nota-lbl").textContent = notaAtual || 0;
+      box.innerHTML = [1, 2, 3, 4, 5].map(i => `
+        <button type="button" class="star-btn ${i <= estrelas ? "filled" : ""}" onclick="definirNotaEstrelas(${i * 2})" title="${i * 2}/10">★</button>
+      `).join("");
+    }
+
+    function definirNotaEstrelas(valor) {
+      if (!jogoModalAtual) return;
+      const novaNota = jogoModalAtual.nota === valor ? 0 : valor;
+      jogoModalAtual.nota = novaNota;
+      renderEstrelasModal(novaNota);
+      salvarEdicaoJogo();
+    }
+
+    async function abrirModalJogo(id) {
+      const j = estado.jogos.find(x => x.id === id);
+      if (!j) return;
+      jogoModalAtual = j;
+
+      const capa = j.capa_url || IMG_FALLBACK;
+      const banner = (j.screenshots && j.screenshots[0]) || capa;
+      document.getElementById("mj-capa").src = capa;
+      const mjBanner = document.getElementById("mj-banner");
+      mjBanner.style.display = "block";
+      mjBanner.src = banner;
+      document.getElementById("mj-titulo").textContent = j.titulo;
+
+      const tags = [];
+      if (j.desenvolvedora) tags.push(`<span class="meta-tag">🏢 ${esc(j.desenvolvedora)}</span>`);
+      if (j.lancamento) tags.push(`<span class="meta-tag">📅 ${esc(j.lancamento)}</span>`);
+      if (j.generos) tags.push(`<span class="meta-tag">🏷️ ${esc(j.generos)}</span>`);
+      if (j.plataforma) tags.push(`<span class="meta-tag">🎮 ${esc(j.plataforma)}</span>`);
+      if (j.metacritic) tags.push(`<span class="meta-tag score">Metacritic ${esc(j.metacritic)}</span>`);
+      document.getElementById("mj-tags").innerHTML = tags.join("");
+
+      document.getElementById("mj-status").value = j.status;
+      document.getElementById("mj-tempo").value = j.tempo_jogo || "";
+      renderEstrelasModal(j.nota || 0);
+      document.getElementById("mj-anotacao").value = j.anotacao || "";
+      document.getElementById("mj-desc").textContent = j.descricao || "Sem sinopse cadastrada.";
+
+      const tBox = document.getElementById("mj-trailer-box");
+      if (j.trailer_url) { tBox.style.display = "block"; document.getElementById("mj-trailer").src = j.trailer_url; }
+      else { tBox.style.display = "none"; document.getElementById("mj-trailer").src = ""; }
+
+      const sBox = document.getElementById("mj-shots-box");
+      if (j.screenshots && j.screenshots.length) {
+        sBox.style.display = "block";
+        document.getElementById("mj-shots").innerHTML = j.screenshots
+          .map(s => `<img src="${esc(s)}" alt="Screenshot" onerror="this.src=IMG_FALLBACK" onclick="abrirLightbox(this.src)" />`)
+          .join("");
+      } else {
+        sBox.style.display = "none";
+      }
+
+      document.getElementById("mj-chat-sub").textContent = `Contexto de "${j.titulo}" carregado · Histórico salvo`;
+      document.getElementById("mj-chat-input").value = "";
+      document.getElementById("modal-jogo").classList.add("open");
+
+      const convExistente = estado.conversas.find(c => c.jogo_id === j.id);
+      if (convExistente) {
+        conversaJogoAtualId = convExistente.id;
+        try {
+          const r = await fetch(`/api/chat/conversas/${convExistente.id}`);
+          const d = await r.json();
+          msgsJogoAtual = d.mensagens || [];
+        } catch (_) {
+          msgsJogoAtual = [];
+        }
+      } else {
+        conversaJogoAtualId = null;
+        msgsJogoAtual = [];
+      }
+      renderChatJogo();
+    }
+
+    function novaConversaJogo() {
+      conversaJogoAtualId = null;
+      msgsJogoAtual = [];
+      renderChatJogo();
+    }
+
+    function renderChatJogo() {
+      const j = jogoModalAtual;
+      renderMensagensNoStream(
+        document.getElementById("mj-chat-stream"),
+        msgsJogoAtual,
+        `Estou com toda a ficha de <strong>${esc(j ? j.titulo : "seu jogo")}</strong>! Converse livremente sobre o jogo e, quando quiser, peça recomendações ou clique em <strong>✦ Gerar recomendações</strong>.`
+      );
+    }
+
+    async function salvarEdicaoJogo() {
+      if (!jogoModalAtual) return;
+      jogoModalAtual.status = document.getElementById("mj-status").value;
+      jogoModalAtual.tempo_jogo = document.getElementById("mj-tempo").value;
+      jogoModalAtual.anotacao = document.getElementById("mj-anotacao").value;
+      renderEstante();
+
+      await fetch(`/api/backlog/${jogoModalAtual.id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          status: jogoModalAtual.status,
+          nota: jogoModalAtual.nota || 0,
+          tempo_jogo: jogoModalAtual.tempo_jogo,
+          anotacao: jogoModalAtual.anotacao,
+        }),
+      });
+      const ind = document.getElementById("mj-salvo-ind");
+      ind.style.opacity = "1";
+      setTimeout(() => { ind.style.opacity = "0"; }, 1400);
+    }
+
+    async function excluirJogoAtual() {
+      if (!jogoModalAtual) return;
+      const id = jogoModalAtual.id;
+      fecharModal("modal-jogo");
+      estado.jogos = estado.jogos.filter(x => x.id !== id);
+      atualizarTudo();
+      await fetch(`/api/backlog/${id}`, { method: "DELETE" });
+    }
+
+    function enviarChatJogoRapido(texto, pedirRecs = true) {
+      document.getElementById("mj-chat-input").value = texto;
+      enviarChatJogo(pedirRecs);
+    }
+
+    async function enviarChatJogo(pedirRecs = false) {
+      if (enviandoChatJogo || !jogoModalAtual) return;
+      const inp = document.getElementById("mj-chat-input");
+      const msg = inp.value.trim();
+      if (!msg) return;
+
+      const jogoId = jogoModalAtual.id;
+      enviandoChatJogo = true;
+      document.getElementById("mj-btn-chat").disabled = true;
+      inp.value = "";
+
+      msgsJogoAtual.push({ role: "user", conteudo: msg });
+      renderChatJogo();
+
+      const stream = document.getElementById("mj-chat-stream");
+      try {
+        await consumirChatSSE(
+          {
+            user_id: user.id,
+            mensagem: msg,
+            conversa_id: conversaJogoAtualId,
+            jogo_id: jogoId,
+            pedir_recomendacoes: pedirRecs,
+          },
+          stream,
+          (conv) => {
+            conversaJogoAtualId = conv.id;
+            upsertConversaNaLista(conv);
+          },
+          (conv, texto, cards) => {
+            if (conv) {
+              conversaJogoAtualId = conv.id;
+              upsertConversaNaLista(conv);
+            }
+            msgsJogoAtual.push({ role: "assistant", conteudo: texto, recs: cards });
+          }
+        );
+      } catch (e) {
+        const errDiv = document.createElement("div");
+        errDiv.className = "bubble-bot";
+        errDiv.textContent = "Não consegui responder agora. Tente novamente em instantes.";
+        stream.appendChild(errDiv);
+      } finally {
+        enviandoChatJogo = false;
+        document.getElementById("mj-btn-chat").disabled = false;
+      }
+    }
+
+    /* ================= CHAT CURADOR GERAL (HISTÓRICO ESTILO CHATGPT + SSE) ================= */
+    function renderListaConversas() {
+      const el = document.getElementById("lista-conversas");
+      if (!estado.conversas.length) {
+        el.innerHTML = `<div style="font-size:12px; color:var(--muted); padding:8px;">Suas conversas aparecerão aqui.</div>`;
+        return;
+      }
+      el.innerHTML = estado.conversas.map(c => {
+        const ativo = c.id === conversaGeralAtualId;
+        const sub = c.jogo_ativo ? `🎮 ${c.jogo_ativo}` : "Conversa geral";
+        return `
+          <div class="conv-item ${ativo ? "active" : ""}" onclick="selecionarConversaGeral(${c.id})">
+            <div style="min-width:0; flex:1;">
+              <div class="conv-title">${esc(c.titulo)}</div>
+              <div class="conv-sub">${esc(sub)}</div>
+            </div>
+            <button class="conv-del" title="Excluir conversa" onclick="event.stopPropagation(); excluirConversa(${c.id})">🗑</button>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function selecionarConversaGeral(conversaId) {
+      conversaGeralAtualId = conversaId;
+      renderListaConversas();
+      try {
+        const r = await fetch(`/api/chat/conversas/${conversaId}`);
+        if (!r.ok) return;
+        const d = await r.json();
+        msgsGeralAtual = d.mensagens || [];
+        const jId = d.conversa && d.conversa.jogo_id ? String(d.conversa.jogo_id) : "";
+        document.getElementById("chat-contexto-jogo").value = jId;
+        renderChatGeral();
+      } catch (_) {}
+    }
+
+    function novaConversaGeral() {
+      conversaGeralAtualId = null;
+      msgsGeralAtual = [];
+      renderListaConversas();
+      renderChatGeral();
+      document.getElementById("input-chat-geral").focus();
+    }
+
+    async function excluirConversa(conversaId) {
+      estado.conversas = estado.conversas.filter(c => c.id !== conversaId);
+      if (conversaGeralAtualId === conversaId) {
+        conversaGeralAtualId = null;
+        msgsGeralAtual = [];
+      }
+      renderListaConversas();
+      renderChatGeral();
+      await fetch(`/api/chat/conversas/${conversaId}`, { method: "DELETE" });
+    }
+
+    function aoTrocarContextoChat() {
+      if (conversaGeralAtualId) {
+        novaConversaGeral();
+      } else {
+        renderChatGeral();
+      }
+    }
+
+    function renderChatGeral() {
+      const ctxVal = document.getElementById("chat-contexto-jogo").value;
+      const j = ctxVal ? estado.jogos.find(x => String(x.id) === ctxVal) : null;
+      renderMensagensNoStream(
+        document.getElementById("chat-stream-geral"),
+        msgsGeralAtual,
+        j
+          ? `Conversando sobre <strong>${esc(j.titulo)}</strong>. Comente o que mais curtiu ou peça recomendações culturais conectadas a ele!`
+          : `Olá! Conte sobre algum jogo que você está jogando ou selecione um da estante acima. Converso primeiro para entender o seu gosto antes de sugerir obras reais.`
+      );
+    }
+
+    function enviarSugestaoChat(texto, pedirRecs = true) {
+      document.getElementById("input-chat-geral").value = texto;
+      enviarChatGeral(pedirRecs);
+    }
+
+    async function enviarChatGeral(pedirRecs = false) {
+      if (enviandoChatGeral) return;
+      const inp = document.getElementById("input-chat-geral");
+      const msg = inp.value.trim();
+      if (!msg) return;
+
+      const ctxVal = document.getElementById("chat-contexto-jogo").value;
+      const jogoId = ctxVal ? parseInt(ctxVal, 10) : null;
+
+      enviandoChatGeral = true;
+      document.getElementById("btn-chat-geral").disabled = true;
+      inp.value = "";
+
+      msgsGeralAtual.push({ role: "user", conteudo: msg });
+      renderChatGeral();
+
+      const stream = document.getElementById("chat-stream-geral");
+      try {
+        await consumirChatSSE(
+          {
+            user_id: user.id,
+            mensagem: msg,
+            conversa_id: conversaGeralAtualId,
+            jogo_id: jogoId,
+            pedir_recomendacoes: pedirRecs,
+          },
+          stream,
+          (conv) => {
+            conversaGeralAtualId = conv.id;
+            upsertConversaNaLista(conv);
+          },
+          (conv, texto, cards) => {
+            if (conv) {
+              conversaGeralAtualId = conv.id;
+              upsertConversaNaLista(conv);
+            }
+            msgsGeralAtual.push({ role: "assistant", conteudo: texto, recs: cards });
+          }
+        );
+      } catch (e) {
+        const errDiv = document.createElement("div");
+        errDiv.className = "bubble-bot";
+        errDiv.textContent = "Não consegui responder agora. Tente novamente em instantes.";
+        stream.appendChild(errDiv);
+      } finally {
+        enviandoChatGeral = false;
+        document.getElementById("btn-chat-geral").disabled = false;
+      }
+    }
+
+    /* ================= RECOMENDADOS & FAVORITOS ================= */
+    function cardObraHTML(item) {
+      const img = item.imagem_url || IMG_FALLBACK;
+      const isWide = item.categoria === "jogos";
+      const meta = item.metadata || {};
+      const notaBadge = meta.nota_publico ? `★ ${meta.nota_publico}` : "";
+
+      return `
+        <div class="disc-card" onclick="abrirModalObra(${item.id})">
+          <div class="disc-media-box">
+            <img class="disc-media-blur" src="${esc(img)}" alt="" onerror="this.style.display='none'" />
+            <img class="disc-media-fg ${isWide ? "wide" : ""}" src="${esc(img)}" alt="${esc(item.titulo_obra)}" onerror="this.src=IMG_FALLBACK" />
+            <span class="disc-badge">${esc(item.categoria)}${item.ano ? " · " + esc(item.ano) : ""}</span>
+            <div class="disc-actions-top">
+              <button class="card-icon-btn dismiss" title="Remover dos recomendados" onclick="event.stopPropagation(); removerObra(${item.id})">✕</button>
+              <button class="card-icon-btn ${item.favorito ? "active" : ""}" title="${item.favorito ? "Remover dos favoritos" : "Salvar para depois"}" onclick="event.stopPropagation(); toggleFavorito(${item.id}, this)">♥</button>
+            </div>
+          </div>
+          <div class="disc-body">
+            <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:8px;">
+              <div class="disc-title">${esc(item.titulo_obra)}</div>
+              ${notaBadge ? `<span style="font-size:11.5px; font-weight:700; color:var(--amber-text); white-space:nowrap;">${esc(notaBadge)}</span>` : ""}
+            </div>
+            <div class="disc-meta">${esc(item.subtitulo_autor || "")}${meta.duracao ? " · " + esc(meta.duracao) : ""}</div>
+            <div class="disc-why">${esc(item.porque_conecta)}</div>
+          </div>
+        </div>
+      `;
+    }
+
+    function filtrarRecomendados(cat, btn) {
+      filtroRecCat = cat;
+      btn.parentElement.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      renderRecomendados();
+    }
+
+    function renderRecomendados() {
+      const origemSel = document.getElementById("filtro-rec-origem").value;
+      const modoVisao = document.getElementById("rec-modo-visao").value;
+      const baseOrigem = origemSel === "todos" ? estado.feed : estado.feed.filter(f => f.jogo_origem === origemSel);
+
+      document.getElementById("rec-cnt-todos").textContent = baseOrigem.length;
+      document.getElementById("rec-cnt-filmes").textContent = baseOrigem.filter(f => f.categoria === "filmes").length;
+      document.getElementById("rec-cnt-livros").textContent = baseOrigem.filter(f => f.categoria === "livros").length;
+      document.getElementById("rec-cnt-musica").textContent = baseOrigem.filter(f => f.categoria === "musica").length;
+      document.getElementById("rec-cnt-historia").textContent = baseOrigem.filter(f => f.categoria === "historia").length;
+      document.getElementById("rec-cnt-jogos").textContent = baseOrigem.filter(f => f.categoria === "jogos").length;
+
+      const lista = filtroRecCat === "todos" ? baseOrigem : baseOrigem.filter(f => f.categoria === filtroRecCat);
+      const container = document.getElementById("container-recomendados");
+
+      if (!lista.length) {
+        container.innerHTML = `<p style="color:var(--muted); font-size:14px;">Nenhuma recomendação nesta categoria ainda. Converse no chat ou clique em <strong>✦ Gerar recomendações</strong> em um jogo.</p>`;
+        return;
+      }
+
+      if (modoVisao === "grade" || origemSel !== "todos") {
+        container.innerHTML = `<div class="disc-grid">${lista.map(cardObraHTML).join("")}</div>`;
+        return;
+      }
+
+      const grupos = new Map();
+      for (const item of lista) {
+        const chave = item.jogo_origem || "Curadoria";
+        if (!grupos.has(chave)) grupos.set(chave, []);
+        grupos.get(chave).push(item);
+      }
+
+      container.innerHTML = [...grupos.entries()].map(([origem, itens]) => {
+        const jogo = estado.jogos.find(j => j.titulo.toLowerCase() === origem.toLowerCase());
+        return `
+          <div class="rec-section">
+            <div class="rec-section-head">
+              <div class="rec-section-game">
+                ${jogo && jogo.capa_url ? `<img class="rec-section-thumb" src="${esc(jogo.capa_url)}" alt="${esc(origem)}" onerror="this.src=IMG_FALLBACK" />` : ""}
+                <div>
+                  <div style="font-size:16px; font-weight:800;">Conectados a ${esc(origem)}</div>
+                  <div style="font-size:12px; color:var(--muted);">${itens.length} ${itens.length === 1 ? "obra recomendada" : "obras recomendadas"}</div>
+                </div>
+              </div>
+              ${jogo ? `<button class="btn-mini" onclick="abrirModalJogo(${jogo.id})">Ver ficha do jogo →</button>` : ""}
+            </div>
+            <div class="disc-grid">${itens.map(cardObraHTML).join("")}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    function filtrarFavoritos(cat, btn) {
+      filtroFavCat = cat;
+      btn.parentElement.querySelectorAll(".pill").forEach(p => p.classList.remove("active"));
+      btn.classList.add("active");
+      renderFavoritos();
+    }
+
+    function renderFavoritos() {
+      const favs = estado.feed.filter(f => f.favorito);
+      const lista = filtroFavCat === "todos" ? favs : favs.filter(f => f.categoria === filtroFavCat);
+      document.getElementById("grid-favoritos").innerHTML = lista.length
+        ? lista.map(cardObraHTML).join("")
+        : `<p style="color:var(--muted); font-size:14px; grid-column:1/-1;">Você ainda não salvou nada aqui. Clique no ♥ em qualquer obra para guardar para ver, assistir ou ler depois.</p>`;
+    }
+
+    async function toggleFavorito(id, btnEl) {
+      const item = estado.feed.find(f => f.id === id);
+      if (!item) return;
+      item.favorito = !item.favorito;
+      if (btnEl) btnEl.classList.toggle("active", item.favorito);
+      atualizarContadoresSidebar();
+      renderRecomendados();
+      renderFavoritos();
+      if (obraModalAtual && obraModalAtual.id === id) {
+        atualizarBotaoFavModal(item.favorito);
+      }
+      await fetch(`/api/feed/${id}/favorito`, { method: "POST" });
+    }
+
+    async function removerObra(id) {
+      estado.feed = estado.feed.filter(f => f.id !== id);
+      atualizarTudo();
+      if (obraModalAtual && obraModalAtual.id === id) fecharModal("modal-obra");
+      await fetch(`/api/feed/${id}`, { method: "DELETE" });
+    }
+
+    function removerObraModal() {
+      if (!obraModalAtual) return;
+      removerObra(obraModalAtual.id);
+    }
+
+    function atualizarBotaoFavModal(ativo) {
+      const btn = document.getElementById("mo-btn-fav");
+      btn.classList.toggle("active-fav", ativo);
+      btn.textContent = ativo ? "♥ Salvo para depois" : "♥ Salvar para depois";
+    }
+
+    function toggleFavoritoModalObra() {
+      if (!obraModalAtual) return;
+      toggleFavorito(obraModalAtual.id);
+    }
+
+    function abrirModalObra(id) {
+      const o = estado.feed.find(f => f.id === id);
+      if (!o) return;
+      obraModalAtual = o;
+
+      const meta = o.metadata || {};
+      const img = o.imagem_url || IMG_FALLBACK;
+      const backdrop = meta.backdrop_url || img;
+
+      const bannerWrap = document.getElementById("mo-banner-wrap");
+      bannerWrap.classList.toggle("blur-heavy", !meta.backdrop_url);
+      const moBanner = document.getElementById("mo-banner");
+      moBanner.style.display = "block";
+      moBanner.src = backdrop;
+      document.getElementById("mo-img").src = img;
+
+      const posterWrap = document.getElementById("mo-poster-wrap");
+      posterWrap.className = "hero-poster " + (
+        o.categoria === "musica" ? "square" :
+        (o.categoria === "jogos" || o.categoria === "historia") ? "landscape" : "portrait"
+      );
+
+      document.getElementById("mo-cat-eyebrow").textContent = o.categoria.toUpperCase();
+      document.getElementById("mo-titulo").textContent = o.titulo_obra;
+      document.getElementById("mo-sub-linha").textContent =
+        [o.subtitulo_autor, o.ano, meta.extra_info].filter(Boolean).join(" · ");
+
+      const tags = [];
+      if (meta.nota_publico) tags.push(`<span class="meta-tag score">★ ${esc(meta.nota_publico)}</span>`);
+      if (meta.duracao) tags.push(`<span class="meta-tag">⏱ ${esc(meta.duracao)}</span>`);
+      if (meta.generos) tags.push(`<span class="meta-tag">🏷️ ${esc(meta.generos)}</span>`);
+      if (o.jogo_origem) tags.push(`<span class="meta-tag">🎮 Conectado a ${esc(o.jogo_origem)}</span>`);
+      document.getElementById("mo-tags").innerHTML = tags.join("");
+
+      const extBox = document.getElementById("mo-extra-actions");
+      if (meta.link_externo) {
+        const labelLink = o.categoria === "historia" ? "↗ Ler na Wikipédia"
+          : o.categoria === "filmes" ? "↗ Ver ficha no TMDB"
+          : o.categoria === "jogos" ? "↗ Ver na loja"
+          : o.categoria === "musica" ? "↗ Abrir faixa"
+          : "↗ Ver mais informações";
+        extBox.innerHTML = `<a href="${esc(meta.link_externo)}" target="_blank" rel="noopener noreferrer" class="btn-mini">${labelLink}</a>`;
+      } else {
+        extBox.innerHTML = "";
+      }
+
+      // Colagem de até 3 imagens: obra recomendada + screenshots do jogo de referência
+      const jogoRef = estado.jogos.find(j => j.titulo.toLowerCase() === (o.jogo_origem || "").toLowerCase());
+      const shotsJogo = (meta.jogo_screenshots && meta.jogo_screenshots.length)
+        ? meta.jogo_screenshots
+        : (jogoRef && jogoRef.screenshots ? jogoRef.screenshots.slice(0, 2) : (jogoRef && jogoRef.capa_url ? [jogoRef.capa_url] : []));
+      const galeria = [{ src: img, tag: o.titulo_obra }];
+      for (const s of (o.screenshots || []).slice(0, 1)) {
+        if (s && s !== img && galeria.length < 2) galeria.push({ src: s, tag: o.titulo_obra });
+      }
+      for (const js of shotsJogo) {
+        if (js && galeria.length < 3) galeria.push({ src: js, tag: o.jogo_origem || "Jogo de referência" });
+      }
+
+      const collageEl = document.getElementById("mo-collage");
+      collageEl.className = "collage-grid " + (galeria.length === 1 ? "cols-1" : galeria.length === 2 ? "cols-2" : "");
+      collageEl.innerHTML = galeria.map((g, i) => `
+        <div class="collage-item ${galeria.length === 3 && i === 0 ? "main-span" : ""}" onclick="abrirLightbox(this.querySelector('img').src)">
+          <img src="${esc(g.src)}" alt="${esc(g.tag)}" onerror="this.src=IMG_FALLBACK" />
+          <span class="collage-tag">${esc(g.tag)}</span>
+        </div>
+      `).join("");
+
+      // Explicação estruturada em tópicos
+      document.getElementById("mo-porque").textContent = o.porque_conecta;
+      const paralelos = Array.isArray(meta.paralelos) && meta.paralelos.length
+        ? meta.paralelos
+        : [o.porque_conecta];
+      document.getElementById("mo-paralelos").innerHTML = paralelos.map(p => `<li>${esc(p)}</li>`).join("");
+
+      document.getElementById("mo-desc").textContent = o.descricao_obra || "Sem sinopse adicional.";
+
+      const aBox = document.getElementById("mo-audio-box");
+      if (o.preview_url) { aBox.style.display = "block"; document.getElementById("mo-audio").src = o.preview_url; }
+      else { aBox.style.display = "none"; document.getElementById("mo-audio").src = ""; }
+
+      const vBox = document.getElementById("mo-video-box");
+      if (o.video_url) { vBox.style.display = "block"; document.getElementById("mo-video").src = o.video_url; }
+      else { vBox.style.display = "none"; document.getElementById("mo-video").src = ""; }
+
+      // Nota final de verificação (oficial vs temática)
+      const isOficial = meta.tipo_conexao === "inspiracao_oficial";
+      const vBoxVerif = document.getElementById("mo-verif-box");
+      vBoxVerif.className = "why-box " + (isOficial ? "verif-oficial" : "verif-tematica");
+      document.getElementById("mo-verif-label").textContent = isOficial
+        ? "✓ INSPIRAÇÃO OFICIALMENTE CONFIRMADA"
+        : "✦ COMPARAÇÃO TEMÁTICA / ESTÉTICA";
+      document.getElementById("mo-verif-label").style.color = isOficial ? "var(--green-text)" : "var(--sky-text)";
+      document.getElementById("mo-verif-text").textContent = meta.nota_verificacao || (
+        isOficial
+          ? "Há confirmação oficial dos criadores citando esta obra como referência ou inspiração."
+          : "Não há confirmação oficial registrada pelos criadores; trata-se de uma conexão temática, estética ou narrativa."
+      );
+
+      atualizarBotaoFavModal(!!o.favorito);
+      document.getElementById("modal-obra").classList.add("open");
+    }
+
+    iniciarApp();
+  </script>
+</body>
+</html>
