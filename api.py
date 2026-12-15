@@ -1,7 +1,10 @@
 import asyncio
+import difflib
 import hashlib
 import json
 import os
+import random
+import re
 import sqlite3
 from pathlib import Path
 from dotenv import find_dotenv, load_dotenv
@@ -11,6 +14,7 @@ from pydantic import BaseModel
 
 from core.servicos import (
     buscar_jogos_catalogo,
+    cruzar_jogos_cultural,
     enriquecer_midia_item,
     executar_chat_curadoria_stream,
     gerar_curadoria_unica,
@@ -164,14 +168,19 @@ def _garantir_tabelas():
         _sql("ALTER TABLE discovery_feed ADD COLUMN IF NOT EXISTS metadata_json TEXT DEFAULT '{}';")
         _sql("ALTER TABLE backlog_jogos ADD COLUMN IF NOT EXISTS generos TEXT DEFAULT '';")
         _sql("ALTER TABLE backlog_jogos ADD COLUMN IF NOT EXISTS anotacao TEXT DEFAULT '';")
+        _sql("ALTER TABLE chat_conversas ADD COLUMN IF NOT EXISTS jogo_ativo TEXT DEFAULT '';")
         _sql("ALTER TABLE backlog_jogos DROP CONSTRAINT IF EXISTS backlog_jogos_titulo_key;")
-        _sql("CREATE UNIQUE INDEX IF NOT EXISTS idx_backlog_user_titulo ON backlog_jogos (user_id, LOWER(titulo));")
+        try:
+            _sql("CREATE UNIQUE INDEX IF NOT EXISTS idx_backlog_user_titulo ON backlog_jogos (user_id, LOWER(titulo));")
+        except Exception:
+            pass
     else:
         for tabela, col, defn in [
             ("discovery_feed", "favorito", "BOOLEAN DEFAULT 0"),
             ("discovery_feed", "metadata_json", "TEXT DEFAULT '{}'"),
             ("backlog_jogos", "generos", "TEXT DEFAULT ''"),
             ("backlog_jogos", "anotacao", "TEXT DEFAULT ''"),
+            ("chat_conversas", "jogo_ativo", "TEXT DEFAULT ''"),
         ]:
             cols = _sql(f"PRAGMA table_info({tabela});", fetch=True) or []
             if not any(c["name"] == col for c in cols):
@@ -225,6 +234,71 @@ def _serializar_conversa(row: dict) -> dict:
     return c
 
 
+def _detectar_e_atualizar_status_jogo(
+    user_id: int,
+    mensagem: str,
+    jogos_rows: list[dict],
+    jogo_id: int | None = None,
+    jogo_em_discussao: str = "",
+) -> dict | None:
+    """Atualiza o status do jogo na estante quando o usuario relata conclusao ou inicio no chat."""
+    texto = (mensagem or "").lower().strip()
+    if not texto or not jogos_rows:
+        return None
+
+    novo_status = None
+    if re.search(r"\b(finalizei|zerei|terminei|fechei|completei|platinei|acabei de zerar|acabei de finalizar)\b", texto):
+        novo_status = "finalizado"
+    elif re.search(r"\b(estou jogando|comecei a jogar|jogando agora|voltei a jogar)\b", texto):
+        novo_status = "jogando"
+    elif re.search(r"\b(quero jogar|vou jogar|pretendo jogar|coloca na lista)\b", texto):
+        novo_status = "quero_jogar"
+
+    if not novo_status:
+        return None
+
+    alvo = None
+    if jogo_id is not None:
+        alvo = next((j for j in jogos_rows if j["id"] == jogo_id), None)
+
+    if not alvo:
+        for j in sorted(jogos_rows, key=lambda x: len(x["titulo"]), reverse=True):
+            if j["titulo"].lower() in texto:
+                alvo = j
+                break
+
+    if not alvo:
+        # Match aproximado para pequenos erros de digitacao (ex: "Ghost of Tshushima")
+        trecho_sem_verbo = re.sub(
+            r"\b(finalizei|zerei|terminei|fechei|completei|platinei|estou jogando|comecei a jogar|quero jogar|vou jogar|pretendo jogar|o jogo|jogo)\b",
+            " ",
+            texto,
+        )
+        trecho_sem_verbo = re.split(r"[,.;!?]", trecho_sem_verbo)[0].strip()
+        melhor_ratio = 0.0
+        for j in jogos_rows:
+            t_low = j["titulo"].lower()
+            ratio = difflib.SequenceMatcher(None, trecho_sem_verbo, t_low).ratio()
+            if ratio > melhor_ratio and ratio >= 0.78:
+                melhor_ratio = ratio
+                alvo = j
+
+    if not alvo and jogo_em_discussao:
+        alvo = next((j for j in jogos_rows if j["titulo"].lower() == jogo_em_discussao.lower()), None)
+
+    if not alvo:
+        return None
+
+    if alvo["status"] != novo_status:
+        _sql(
+            "UPDATE backlog_jogos SET status = ?, atualizado_em = CURRENT_TIMESTAMP WHERE id = ?",
+            (novo_status, alvo["id"]),
+        )
+        alvo["status"] = novo_status
+
+    return {"id": alvo["id"], "titulo": alvo["titulo"], "status": novo_status}
+
+
 class AuthPayload(BaseModel):
     nome: str = ""
     email: str
@@ -267,6 +341,12 @@ class RenomearConversaPayload(BaseModel):
     titulo: str
 
 
+class CruzarJogosPayload(BaseModel):
+    user_id: int = 1
+    jogo_id_1: int | None = None
+    jogo_id_2: int | None = None
+
+
 @app.get("/")
 def home():
     return FileResponse(str(BASE_DIR / "static" / "index.html"))
@@ -279,9 +359,9 @@ def cadastro(payload: AuthPayload):
     nome = payload.nome.strip()
     email = payload.email.strip().lower()
     if len(nome) < 2 or len(payload.senha) < 4:
-        raise HTTPException(status_code=400, detail="Informe nome válido e senha com 4+ caracteres.")
+        raise HTTPException(status_code=400, detail="Informe nome valido e senha com 4+ caracteres.")
     if _sql("SELECT id FROM usuarios WHERE email = ?", (email,), fetch=True):
-        raise HTTPException(status_code=400, detail="E-mail já cadastrado.")
+        raise HTTPException(status_code=400, detail="E-mail ja cadastrado.")
     _sql(
         "INSERT INTO usuarios (nome, email, senha_hash) VALUES (?, ?, ?)",
         (nome, email, _hash_senha(payload.senha)),
@@ -295,12 +375,12 @@ def login(payload: AuthPayload):
     email = payload.email.strip().lower()
     rows = _sql("SELECT id, nome, email, senha_hash FROM usuarios WHERE email = ?", (email,), fetch=True)
     if not rows or rows[0]["senha_hash"] != _hash_senha(payload.senha):
-        raise HTTPException(status_code=401, detail="E-mail ou senha inválidos.")
+        raise HTTPException(status_code=401, detail="E-mail ou senha invalidos.")
     u = rows[0]
     return {"user": {"id": u["id"], "nome": u["nome"], "email": u["email"]}}
 
 
-# ================= CATÁLOGO & ESTANTE =================
+# ================= CATALOGO & ESTANTE =================
 
 @app.get("/api/catalogo/buscar")
 async def buscar_catalogo(q: str = ""):
@@ -311,7 +391,7 @@ async def buscar_catalogo(q: str = ""):
 async def ficha_catalogo(jogo_ref: str):
     dados = await obter_ficha_jogo(jogo_ref)
     if not dados:
-        raise HTTPException(status_code=404, detail="Ficha não encontrada.")
+        raise HTTPException(status_code=404, detail="Ficha nao encontrada.")
     return dados
 
 
@@ -436,7 +516,7 @@ def remover_jogo(jogo_id: int):
 def alternar_favorito(feed_id: int):
     rows = _sql("SELECT favorito FROM discovery_feed WHERE id = ?", (feed_id,), fetch=True)
     if not rows:
-        raise HTTPException(status_code=404, detail="Item não encontrado.")
+        raise HTTPException(status_code=404, detail="Item nao encontrado.")
     novo_valor = not bool(rows[0]["favorito"])
     _sql("UPDATE discovery_feed SET favorito = ? WHERE id = ?", (novo_valor, feed_id))
     return {"favorito": novo_valor}
@@ -448,17 +528,109 @@ def remover_recomendacao(feed_id: int):
     return {"ok": True}
 
 
+# ================= CRUZAMENTO DE DNA DO BACKLOG =================
+
+@app.post("/api/curadoria/cruzar")
+async def cruzar_dna_backlog(payload: CruzarJogosPayload):
+    jogos_rows = _sql(
+        "SELECT * FROM backlog_jogos WHERE user_id = ? ORDER BY atualizado_em DESC",
+        (payload.user_id,),
+        fetch=True,
+    ) or []
+    if len(jogos_rows) < 2:
+        raise HTTPException(status_code=400, detail="Adicione pelo menos 2 jogos na estante para cruzar o DNA cultural.")
+
+    j1 = next((j for j in jogos_rows if j["id"] == payload.jogo_id_1), None)
+    j2 = next((j for j in jogos_rows if j["id"] == payload.jogo_id_2 and j["id"] != payload.jogo_id_1), None)
+    if not j1 or not j2:
+        escolhidos = random.sample(jogos_rows, 2)
+        j1, j2 = escolhidos[0], escolhidos[1]
+
+    feed_rows = _sql(
+        "SELECT titulo_obra FROM discovery_feed WHERE user_id = ? ORDER BY id DESC LIMIT 40",
+        (payload.user_id,),
+        fetch=True,
+    ) or []
+    existentes_lower = {r["titulo_obra"].lower() for r in feed_rows}
+
+    sintese = await cruzar_jogos_cultural(
+        jogo_a=j1,
+        jogo_b=j2,
+        obras_ja_recomendadas=[r["titulo_obra"] for r in feed_rows],
+    )
+
+    shots_a = json.loads(j1.get("screenshots_json") or "[]")[:1]
+    shots_b = json.loads(j2.get("screenshots_json") or "[]")[:1]
+    shots_combinados = (shots_a + shots_b)[:2]
+
+    novos_validos = [
+        r for r in sintese["recomendacoes"]
+        if r.titulo_obra.strip().lower() not in existentes_lower
+    ]
+
+    enriquecidos = await asyncio.gather(
+        *(enriquecer_midia_item(r, jogo_screenshots=shots_combinados) for r in novos_validos)
+    )
+    enriquecidos = [item for item in enriquecidos if item is not None][:3]
+
+    origem_cruzada = f"{j1['titulo']} × {j2['titulo']}"
+    itens_gerados = []
+    for item in enriquecidos:
+        rows = _sql(
+            """
+            INSERT INTO discovery_feed
+            (user_id, jogo_origem, categoria, titulo_obra, subtitulo_autor, ano, porque_conecta, descricao_obra, imagem_url, preview_url, video_url, screenshots_json, metadata_json, favorito)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            RETURNING *
+            """,
+            (
+                payload.user_id,
+                origem_cruzada,
+                item["categoria"],
+                item["titulo_obra"],
+                item["subtitulo_autor"],
+                item["ano"],
+                item["porque_conecta"],
+                item["descricao_obra"],
+                item["imagem_url"],
+                item["preview_url"],
+                item["video_url"],
+                json.dumps(item["screenshots"]),
+                json.dumps(item.get("metadata") or {}),
+                False if DATABASE_URL else 0,
+            ),
+            fetch=True,
+        )
+        if rows:
+            itens_gerados.append(_parse_item(rows[0]))
+
+    return {
+        "jogo_1": {"id": j1["id"], "titulo": j1["titulo"], "capa_url": j1.get("capa_url", "")},
+        "jogo_2": {"id": j2["id"], "titulo": j2["titulo"], "capa_url": j2.get("capa_url", "")},
+        "titulo_sintese": sintese["titulo_sintese"],
+        "analise_dna": sintese["analise_dna"],
+        "cards": itens_gerados,
+    }
+
+
 # ================= CONVERSAS & CHAT COM STREAMING SSE =================
 
 @app.get("/api/chat/conversas/{conversa_id}")
-def obter_conversa(conversa_id: int):
-    convs = _sql(
-        "SELECT id, user_id, jogo_id, titulo, jogo_ativo, atualizado_em FROM chat_conversas WHERE id = ?",
-        (conversa_id,),
-        fetch=True,
-    ) or []
+def obter_conversa(conversa_id: int, user_id: int | None = None):
+    if user_id is not None:
+        convs = _sql(
+            "SELECT id, user_id, jogo_id, titulo, jogo_ativo, atualizado_em FROM chat_conversas WHERE id = ? AND user_id = ?",
+            (conversa_id, user_id),
+            fetch=True,
+        ) or []
+    else:
+        convs = _sql(
+            "SELECT id, user_id, jogo_id, titulo, jogo_ativo, atualizado_em FROM chat_conversas WHERE id = ?",
+            (conversa_id,),
+            fetch=True,
+        ) or []
     if not convs:
-        raise HTTPException(status_code=404, detail="Conversa não encontrada.")
+        raise HTTPException(status_code=404, detail="Conversa nao encontrada.")
     msgs = _sql(
         "SELECT id, conversa_id, role, conteudo, rec_ids_json, criado_em FROM chat_mensagens WHERE conversa_id = ? ORDER BY id ASC",
         (conversa_id,),
@@ -474,7 +646,7 @@ def obter_conversa(conversa_id: int):
 def renomear_conversa(conversa_id: int, payload: RenomearConversaPayload):
     titulo = payload.titulo.strip()[:80]
     if not titulo:
-        raise HTTPException(status_code=400, detail="Título inválido.")
+        raise HTTPException(status_code=400, detail="Titulo invalido.")
     _sql(
         "UPDATE chat_conversas SET titulo = ?, atualizado_em = CURRENT_TIMESTAMP WHERE id = ?",
         (titulo, conversa_id),
@@ -491,7 +663,7 @@ def excluir_conversa(conversa_id: int):
 
 def _preparar_contexto_chat(payload: ChatPayload) -> dict:
     jogos_rows = _sql(
-        "SELECT id, titulo, status, plataforma, generos, lancamento, desenvolvedora, tempo_jogo, nota, anotacao, descricao, screenshots_json FROM backlog_jogos WHERE user_id = ? ORDER BY atualizado_em DESC LIMIT 20",
+        "SELECT id, titulo, status, plataforma, generos, lancamento, desenvolvedora, tempo_jogo, nota, anotacao, descricao, screenshots_json FROM backlog_jogos WHERE user_id = ? ORDER BY atualizado_em DESC LIMIT 30",
         (payload.user_id,),
         fetch=True,
     ) or []
@@ -516,6 +688,20 @@ def _preparar_contexto_chat(payload: ChatPayload) -> dict:
             if found:
                 jogo_foco = found[0]
 
+    jogo_em_discussao = (jogo_foco["titulo"] if jogo_foco else "") or (conversa.get("jogo_ativo") if conversa else "") or ""
+
+    jogo_atualizado = _detectar_e_atualizar_status_jogo(
+        user_id=payload.user_id,
+        mensagem=payload.mensagem,
+        jogos_rows=jogos_rows,
+        jogo_id=jogo_id_efetivo,
+        jogo_em_discussao=jogo_em_discussao,
+    )
+    if jogo_atualizado and not jogo_foco:
+        jogo_foco = next((j for j in jogos_rows if j["id"] == jogo_atualizado["id"]), None)
+        if jogo_foco:
+            jogo_em_discussao = jogo_foco["titulo"]
+
     if not conversa:
         titulo_inicial = (
             f"Sobre {jogo_foco['titulo']}"
@@ -530,7 +716,7 @@ def _preparar_contexto_chat(payload: ChatPayload) -> dict:
             """,
             (
                 payload.user_id,
-                jogo_id_efetivo,
+                jogo_foco["id"] if jogo_foco else jogo_id_efetivo,
                 titulo_inicial,
                 jogo_foco["titulo"] if jogo_foco else "",
             ),
@@ -545,7 +731,6 @@ def _preparar_contexto_chat(payload: ChatPayload) -> dict:
     ) or []
     hist = [{"role": m["role"], "content": m["conteudo"]} for m in reversed(msgs_raw)]
 
-    jogo_em_discussao = (jogo_foco["titulo"] if jogo_foco else "") or (conversa.get("jogo_ativo") or "")
     return {
         "conversa": _serializar_conversa(conversa),
         "jogos_rows": jogos_rows,
@@ -553,6 +738,7 @@ def _preparar_contexto_chat(payload: ChatPayload) -> dict:
         "obras_existentes": [r["titulo_obra"] for r in feed_rows],
         "jogo_foco": jogo_foco,
         "jogo_em_discussao": jogo_em_discussao,
+        "jogo_atualizado": jogo_atualizado,
         "hist": hist,
     }
 
@@ -608,6 +794,7 @@ async def _persistir_recomendacoes_e_mensagens(
         enriquecidos = await asyncio.gather(
             *(enriquecer_midia_item(r, jogo_screenshots=jogo_shots) for r in novos_validos)
         )
+        enriquecidos = [item for item in enriquecidos if item is not None][:4]
 
         for item in enriquecidos:
             rows = _sql(
@@ -668,11 +855,12 @@ async def chat_curadoria_stream(payload: ChatPayload):
     ctx = _preparar_contexto_chat(payload)
 
     async def event_generator():
-        yield f"event: meta\ndata: {json.dumps({'conversa': ctx['conversa']}, ensure_ascii=False, default=str)}\n\n"
+        yield f"event: meta\ndata: {json.dumps({'conversa': ctx['conversa'], 'jogo_atualizado': ctx['jogo_atualizado']}, ensure_ascii=False, default=str)}\n\n"
 
         texto_visivel = ""
         identificado = ""
         recs = []
+        sugestoes = []
 
         async for ev in executar_chat_curadoria_stream(
             mensagem_usuario=payload.mensagem,
@@ -689,6 +877,7 @@ async def chat_curadoria_stream(payload: ChatPayload):
                 texto_visivel = ev["texto_visivel"]
                 identificado = ev["jogo_identificado"]
                 recs = ev["recomendacoes"]
+                sugestoes = ev.get("sugestoes") or []
 
         conversa_upd, itens_gerados = await _persistir_recomendacoes_e_mensagens(
             payload=payload,
@@ -700,7 +889,13 @@ async def chat_curadoria_stream(payload: ChatPayload):
         if itens_gerados:
             yield f"event: cards\ndata: {json.dumps({'cards': itens_gerados}, ensure_ascii=False, default=str)}\n\n"
 
-        yield f"event: done\ndata: {json.dumps({'conversa': conversa_upd, 'resposta': texto_visivel}, ensure_ascii=False, default=str)}\n\n"
+        done_payload = {
+            "conversa": conversa_upd,
+            "resposta": texto_visivel,
+            "sugestoes": sugestoes,
+            "jogo_atualizado": ctx["jogo_atualizado"],
+        }
+        yield f"event: done\ndata: {json.dumps(done_payload, ensure_ascii=False, default=str)}\n\n"
 
     return StreamingResponse(
         event_generator(),
@@ -735,5 +930,7 @@ async def chat_curadoria(payload: ChatPayload):
     return {
         "conversa": conversa_upd,
         "resposta": resposta_ia.mensagem_chat,
+        "sugestoes": resposta_ia.sugestoes_followup,
         "recomendacoes_geradas": itens_gerados,
+        "jogo_atualizado": ctx["jogo_atualizado"],
     }
